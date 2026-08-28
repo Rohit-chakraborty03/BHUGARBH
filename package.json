@@ -1,0 +1,21 @@
+{
+  "name": "bhugarbh",
+  "version": "1.0.0",
+  "description": "AI powered dashboard to increase the efficiency of coal mines and reduce corruption.",
+  "homepage": "https://github.com/Rohit-chakraborty03/BHUGARBH#readme",
+  "bugs": {
+    "url": "https://github.com/Rohit-chakraborty03/BHUGARBH/issues"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Rohit-chakraborty03/BHUGARBH.git"
+  },
+  "license": "ISC",
+  "author": "Rohit Chakravorty, Priyanshu Raj, Abhijeet Tewary",
+  "type": "commonjs",
+  "main": "index.js",
+  "scripts": {
+    "start": "node app.js",
+    "dev":"nodemon app.js"
+  }
+}

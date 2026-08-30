@@ -1,10 +1,12 @@
+# used for testing risk engine and ocr documents
+
 import requests
 
 BASE_URL = "http://127.0.0.1:5000"
 
-print("=====================================")
+print("-------------------------------------")
 print(" 1. TESTING ML RISK ENGINE (WITH OT) ")
-print("=====================================")
+print("--------------------------------------")
 ml_payload = {
     "nrri": 15.5,
     "ncri": 22.0,
@@ -18,9 +20,9 @@ except Exception as e:
     print(f"Failed to connect to ML route: {e}\n")
 
 
-print("=====================================")
+print("-------------------------------------")
 print(" 2. TESTING OCR DOCUMENT PIPELINE    ")
-print("=====================================")
+print("--------------------------------------")
 # Make sure you have a test image at this exact location!
 image_path = "uploads/raw-scans/sample.jpg" 
 

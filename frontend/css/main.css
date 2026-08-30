@@ -1,0 +1,34 @@
+/* frontend/css/main.css */
+:root {
+    /* Official CIL-IGP Color Palette */
+    --navy: #0B2447;
+    --navy-dark: #071a33;
+    --navy-light: #123a6b;
+    --saffron: #FF9933;
+    --indiagreen: #138808;
+    --paper: #f1f2ef;
+    --white: #ffffff;
+    
+    --text-main: #0B2447;
+    --text-muted: #64748b;
+    
+    --risk-green: #138808;
+    --risk-yellow: #e07f1f;
+    --risk-red: #d9381e;
+
+    /* Typography */
+    --font-display: 'Space Grotesk', sans-serif;
+    --font-body: 'IBM Plex Sans', sans-serif;
+    --font-mono: 'IBM Plex Mono', monospace;
+    --font-logo: 'Archivo Black', sans-serif;
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+body, html {
+    font-family: var(--font-body);
+    background-color: var(--paper);
+    color: var(--text-main);
+    -webkit-font-smoothing: antialiased;
+    font-size: 14px;
+}

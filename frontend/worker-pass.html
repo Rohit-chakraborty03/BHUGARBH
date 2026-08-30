@@ -1,0 +1,140 @@
+<!-- frontend/worker-pass.html -->
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Personnel Management | Ministry of Coal, GoI</title>
+    
+    <link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Space+Grotesk:wght@500;600;700&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <link rel="stylesheet" href="css/main.css">
+    <link rel="stylesheet" href="css/dashboard.css">
+    <link rel="stylesheet" href="css/forms.css"> 
+    <!-- The dedicated CSS file for this page -->
+    <link rel="stylesheet" href="css/pass.css"> 
+</head>
+<body>
+    <div class="gov-strip">
+        <div class="gov-strip-content">
+            <span>SIH26024 &middot; Team Tangent &middot; Bhugarbh</span>
+            <span class="mono-text">Ministry of Coal, GoI</span>
+        </div>
+    </div>
+    <div class="tricolor-bar">
+        <div class="saffron"></div>
+        <div class="white"></div>
+        <div class="green"></div>
+    </div>
+
+    <div class="dashboard-layout">
+        <aside class="sidebar">
+            <div class="brand">
+                <i class="fa-solid fa-helmet-safety"></i>
+                <div class="brand-text"><h2>Bhugarbh</h2><span>Ministry of Coal, GoI</span></div>
+            </div>
+            <p class="nav-label">Personnel</p>
+            <nav class="nav-menu">
+                <a href="dashboard.html"><i class="fa-solid fa-chart-pie"></i> <span>Command Dashboard</span></a>
+                <a href="compliance-forms.html"><i class="fa-solid fa-file-signature"></i> <span>Compliance Tracker</span></a>
+                <a href="#" class="active"><i class="fa-solid fa-id-card"></i> <span>Worker Management</span></a>
+                <a href="scanner.html"><i class="fa-solid fa-qrcode"></i> <span>Gate Scanner</span></a>
+            </nav>
+            <div class="sidebar-footer">Logged in as<br><strong>HR Admin — SECL</strong></div>
+        </aside>
+        
+        <main class="main-content">
+            <header class="top-nav">
+                <div class="header-titles">
+                    <h1>Worker Management Console</h1>
+                </div>
+                <div class="user-role"><i class="fa-solid fa-users-viewfinder"></i> HR & Security</div>
+            </header>
+            
+            <div class="split-screen-container">
+                
+                <!-- LEFT PANEL: REGISTRATION -->
+                <div class="panel border-saffron">
+                    <h3 class="panel-title"><i class="fa-solid fa-user-plus"></i> 1. Register New Worker</h3>
+                    <p class="panel-subtitle">Creates database record and generates secure QR Token.</p>
+                    
+                    <form id="registration-form">
+                        <div class="form-grid">
+                            <div class="input-group">
+                                <label>Full Name</label>
+                                <input type="text" id="reg_name" required placeholder="Worker's full name">
+                            </div>
+                            <div class="input-group">
+                                <label>Phone Number</label>
+                                <input type="tel" id="reg_phone" required placeholder="10-digit mobile">
+                            </div>
+                            <div class="input-group">
+                                <label>Mine ID / Location</label>
+                                <input type="text" id="reg_mine_id" required placeholder="e.g. MINE-409">
+                            </div>
+                            <div class="input-group">
+                                <label>Contractor Name</label>
+                                <input type="text" id="reg_contractor" required placeholder="Employing agency">
+                            </div>
+                        </div>
+                        <button type="submit" class="btn btn-primary submit-btn-full" id="submit-reg-btn">
+                            <i class="fa-solid fa-cloud-arrow-up"></i> Register in Database
+                        </button>
+                    </form>
+
+                    <!-- Success Message (Hidden initially) -->
+                    <div id="reg-success-msg" class="success-message" style="display: none;">
+                        <i class="fa-solid fa-check-circle"></i> Registered Successfully! <br>
+                        Generated QR Token is ready for ID printing.
+                    </div>
+                </div>
+
+                <!-- RIGHT PANEL: ID GENERATOR -->
+                <div class="panel border-navy">
+                    <h3 class="panel-title"><i class="fa-solid fa-id-card-clip"></i> 2. Generate Digital Pass</h3>
+                    
+                    <form id="search-worker-form" class="search-form-inline">
+                        <input type="text" id="worker_search_id" placeholder="Enter ID (e.g. EMP-1234)" required>
+                        <button type="submit" class="btn btn-primary" id="search-btn">
+                            Search
+                        </button>
+                    </form>
+
+                    <!-- The ID Card (Hidden initially) -->
+                    <div class="id-card-wrapper" id="id-card-wrapper" style="display: none;">
+                        <div class="id-card">
+                            <div class="id-card-header">
+                                BHUGARBH <span>Ministry of Coal, GoI</span>
+                            </div>
+                            
+                            <div class="id-card-body">
+                                <div class="id-card-photo-col">
+                                    <div class="photo-placeholder"><i class="fa-solid fa-user"></i></div>
+                                    <img id="pass-qr-img" src="" alt="QR" class="qr-img">
+                                </div>
+                                <div class="id-card-details-col">
+                                    <p class="field-label">Full Name</p>
+                                    <h4 id="pass-name" class="field-value-display">--</h4>
+                                    
+                                    <p class="field-label">Employee ID</p>
+                                    <p id="pass-id" class="field-value-mono">--</p>
+                                    
+                                    <p class="field-label">Contractor</p>
+                                    <p id="pass-contractor" class="field-value-text">--</p>
+                                </div>
+                            </div>
+                            <div id="pass-status" class="id-card-footer">
+                                VALID FOR ENTRY
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+            </div>
+        </main>
+    </div>
+    
+    <script src="js/worker-management.js"></script>
+</body>
+</html>

@@ -1,0 +1,116 @@
+/* frontend/css/scanner.css */
+
+.scanner-container {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 25px;
+    padding: 25px;
+}
+
+.panel {
+    background: var(--white);
+    padding: 25px;
+    border-radius: 8px;
+    border: 1px solid rgba(11, 36, 71, 0.1);
+}
+
+.border-saffron { border-top: 4px solid var(--saffron); }
+.border-navy { border-top: 4px solid var(--navy); }
+
+.panel-title {
+    font-family: var(--font-display);
+    margin-bottom: 20px;
+    color: var(--navy);
+}
+
+/* Mode Toggle Switch */
+.scan-mode-toggle {
+    display: flex;
+    gap: 15px;
+    margin-bottom: 15px;
+    background: var(--paper);
+    padding: 10px;
+    border-radius: 4px;
+}
+
+.mode-label {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    cursor: pointer;
+}
+
+/* Camera Box UI */
+.scanner-box {
+    width: 100%;
+    min-height: 300px;
+    background: var(--paper);
+    border: 2px dashed #ccc;
+    border-radius: 8px;
+    overflow: hidden;
+    margin-bottom: 15px;
+}
+
+.start-btn {
+    width: 100%;
+    background: var(--navy);
+    color: var(--white);
+    padding: 12px;
+    border-radius: 4px;
+    font-size: 16px;
+    border: none;
+    cursor: pointer;
+}
+
+.action-btn {
+    margin-top: 15px;
+}
+
+/* Status Alert Boxes */
+.status-box {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    height: 100%;
+    min-height: 350px;
+    border-radius: 8px;
+    padding: 20px;
+}
+
+.waiting {
+    background: var(--paper);
+    border: 2px dashed rgba(11, 36, 71, 0.2);
+    color: var(--text-muted);
+}
+
+.granted {
+    background: #f0fdf4;
+    border: 2px solid var(--indiagreen);
+    color: var(--indiagreen);
+}
+
+.granted h4, .granted p {
+    color: var(--navy);
+    margin: 2px 0;
+}
+
+.shift-details-text {
+    font-size: 12px; 
+    margin-top: 10px; 
+    color: var(--navy);
+}
+
+.denied {
+    background: #fef2f2;
+    border: 2px solid #ef4444;
+    color: #ef4444;
+}
+
+@media (max-width: 1024px) {
+    .scanner-container {
+        grid-template-columns: 1fr;
+    }
+}

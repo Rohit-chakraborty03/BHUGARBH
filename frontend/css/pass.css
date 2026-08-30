@@ -1,0 +1,189 @@
+/* frontend/css/pass.css */
+
+/* Layout */
+.split-screen-container {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 25px;
+    padding: 25px;
+}
+
+.panel {
+    background: var(--white);
+    padding: 25px;
+    border-radius: 8px;
+    border: 1px solid rgba(11, 36, 71, 0.1);
+}
+
+.border-saffron { border-top: 4px solid var(--saffron); }
+.border-navy { border-top: 4px solid var(--navy); }
+
+.panel-title {
+    font-family: var(--font-display);
+    margin-bottom: 20px;
+    color: var(--navy);
+}
+
+.panel-subtitle {
+    font-size: 11px;
+    color: var(--text-muted);
+    margin-bottom: 15px;
+    margin-top: -15px;
+}
+
+/* Forms & Buttons */
+.form-grid {
+    display: grid;
+    gap: 15px;
+}
+
+.submit-btn-full {
+    margin-top: 20px;
+    width: 100%;
+    background: var(--navy);
+    color: var(--white);
+    padding: 12px;
+    border-radius: 4px;
+}
+
+.search-form-inline {
+    display: flex;
+    gap: 10px;
+    margin-bottom: 20px;
+}
+
+.search-form-inline input {
+    flex: 1;
+    padding: 10px;
+    border: 1px solid #ccc;
+    border-radius: 4px;
+}
+
+.search-form-inline button {
+    background: var(--navy);
+    color: var(--white);
+    padding: 10px 15px;
+    border-radius: 4px;
+    border: none;
+}
+
+.success-message {
+    margin-top: 15px;
+    padding: 10px;
+    background: #f0fdf4;
+    border: 1px solid var(--indiagreen);
+    border-radius: 4px;
+    color: var(--indiagreen);
+    font-size: 12px;
+    text-align: center;
+}
+
+/* Digital ID Card Styling */
+.id-card-wrapper {
+    justify-content: center;
+}
+
+.id-card {
+    width: 100%;
+    border: 1px solid #ccc;
+    border-radius: 8px;
+    overflow: hidden;
+    box-shadow: 0 4px 10px rgba(0,0,0,0.1);
+    background: var(--white);
+}
+
+.id-card-header {
+    background: var(--navy);
+    color: var(--white);
+    padding: 10px;
+    font-family: var(--font-logo);
+    font-size: 14px;
+    text-align: center;
+    border-bottom: 3px solid var(--saffron);
+}
+
+.id-card-header span {
+    font-family: var(--font-body);
+    font-size: 10px;
+    display: block;
+    opacity: 0.8;
+}
+
+.id-card-body {
+    padding: 15px;
+    display: flex;
+    gap: 15px;
+}
+
+.id-card-photo-col {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 10px;
+}
+
+.photo-placeholder {
+    width: 70px;
+    height: 80px;
+    background: #eee;
+    border: 1px solid #ccc;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: #999;
+    border-radius: 4px;
+}
+
+.qr-img {
+    width: 70px;
+    height: 70px;
+    border: 1px solid #eee;
+    border-radius: 4px;
+}
+
+.id-card-details-col {
+    flex: 1;
+}
+
+.field-label {
+    font-size: 9px;
+    color: var(--text-muted);
+    margin: 0;
+    text-transform: uppercase;
+}
+
+.field-value-display {
+    margin: 0 0 10px 0;
+    font-family: var(--font-display);
+    color: var(--navy);
+}
+
+.field-value-mono {
+    margin: 0 0 10px 0;
+    font-weight: bold;
+    font-family: var(--font-mono);
+    color: var(--navy-dark);
+}
+
+.field-value-text {
+    margin: 0;
+    font-size: 12px;
+    color: var(--text-main);
+}
+
+.id-card-footer {
+    background: var(--indiagreen);
+    color: var(--white);
+    text-align: center;
+    padding: 8px;
+    font-weight: bold;
+    font-size: 12px;
+    letter-spacing: 0.5px;
+}
+
+/* Responsive */
+@media (max-width: 1024px) {
+    .split-screen-container {
+        grid-template-columns: 1fr;
+    }
+}

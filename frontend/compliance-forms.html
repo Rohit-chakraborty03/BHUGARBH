@@ -1,0 +1,153 @@
+<!-- frontend/compliance-forms.html -->
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Compliance Tracker | Ministry of Coal, GoI</title>
+    
+    <link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Space+Grotesk:wght@500;600;700&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <link rel="stylesheet" href="css/main.css">
+    <link rel="stylesheet" href="css/dashboard.css">
+    <link rel="stylesheet" href="css/forms.css">
+</head>
+<body>
+    <!-- GOVERNMENT ID STRIP -->
+    <div class="gov-strip">
+        <div class="gov-strip-content">
+            <span>SIH26024 &middot; Team Tangent &middot; Bhugarbh</span>
+            <span class="mono-text">Ministry of Coal, GoI</span>
+        </div>
+    </div>
+    <div class="tricolor-bar">
+        <div class="saffron"></div>
+        <div class="white"></div>
+        <div class="green"></div>
+    </div>
+
+    <div class="dashboard-layout">
+        <!-- Official Navy Sidebar -->
+        <aside class="sidebar">
+            <div class="brand">
+                <i class="fa-solid fa-helmet-safety"></i>
+                <div class="brand-text">
+                    <h2>Bhugarbh</h2>
+                    <span>Ministry of Coal, GoI</span>
+                </div>
+            </div>
+            
+            <p class="nav-label">Monitor</p>
+            <nav class="nav-menu">
+                <a href="dashboard.html"><i class="fa-solid fa-chart-pie"></i> <span>Command Dashboard</span></a>
+                <a href="#" class="active"><i class="fa-solid fa-file-signature"></i> <span>Compliance Tracker</span></a>
+                <a href="worker-pass.html"><i class="fa-solid fa-id-card"></i> <span>Field Reports</span></a>
+                <a href="scanner.html"><i class="fa-solid fa-qrcode"></i> <span>Gate Scanner</span></a>
+            </nav>
+            
+            <div class="sidebar-footer">
+                Logged in as<br><strong>Subsidiary Admin — SECL</strong>
+            </div>
+        </aside>
+        
+        <!-- Main Content Area -->
+        <main class="main-content">
+            <header class="top-nav">
+                <div class="header-titles">
+                    <h1>AI Compliance Tracker</h1>
+                    <!-- Removed Subtitle Here -->
+                </div>
+                <div class="user-role">
+                    <i class="fa-solid fa-file-shield"></i> Secure Data Entry
+                </div>
+            </header>
+            
+            <!-- Split Screen Container -->
+            <div class="split-screen-container">
+                
+                <!-- LEFT: Document Upload Panel -->
+                <div class="panel document-panel">
+                    <div class="panel-header">
+                        <h3><i class="fa-solid fa-file-import"></i> 1. Secure Upload</h3>
+                        <!-- Removed Node.js Badge Here -->
+                    </div>
+                    
+                    <div class="upload-zone" id="upload-zone">
+                        <i class="fa-solid fa-cloud-arrow-up upload-icon"></i>
+                        <p>Drag & drop scanned certificate here</p>
+                        <span class="mono-text text-muted">Supports JPG, PNG, PDF</span>
+                        <input type="file" id="file-input" accept="image/*,application/pdf" hidden>
+                    </div>
+
+                    <!-- Hidden until upload -->
+                    <div class="preview-container" id="preview-container" style="display: none;">
+                        <div class="preview-overlay" id="processing-overlay">
+                            <!-- Only the spinner remains -->
+                            <i class="fa-solid fa-gear fa-spin" style="font-size: 3rem;"></i>
+                        </div>
+                        <img id="document-preview" src="" alt="Scanned Document">
+                        <button class="btn btn-secondary" id="reset-upload"><i class="fa-solid fa-rotate-right"></i> Scan New Document</button>
+                    </div>
+                </div>
+
+                <!-- RIGHT: OCR Extracted Form Panel -->
+                <div class="panel form-panel border-green">
+                    <div class="panel-header">
+                        <h3><i class="fa-solid fa-list-check"></i> 2. Extracted Data</h3>
+                        <span class="status-badge" id="ocr-status">Awaiting document...</span>
+                    </div>
+                    
+                    <form id="compliance-form">
+                        <div class="form-grid">
+                            <div class="input-group">
+                                <label>Target Mine Complex</label>
+                                <select id="parent_complex" required>
+                                    <option value="" disabled selected>Select Parent Complex...</option>
+                                    <option value="Jharia Coalfield">Jharia Coalfield</option>
+                                    <option value="Jayant Mines">Jayant Mines</option>
+                                    <option value="Raniganj Coalfield">Raniganj Coalfield</option>
+                                </select>
+                            </div>
+                            <div class="input-group">
+                                <label>Inspector ID</label>
+                                <input type="text" id="inspector_id" placeholder="e.g. DGMS-409A" required>
+                            </div>
+                            
+                            <!-- OCR Extracted Fields -->
+                            <div class="input-group full-width">
+                                <label class="ocr-label">Certificate Type <i class="fa-solid fa-wand-magic-sparkles"></i></label>
+                                <input type="text" id="cert_type" class="ocr-field mono-text" readonly placeholder="Auto-filled via EasyOCR">
+                            </div>
+                            <div class="input-group">
+                                <label class="ocr-label">Issue Date <i class="fa-solid fa-wand-magic-sparkles"></i></label>
+                                <input type="text" id="issue_date" class="ocr-field mono-text" readonly placeholder="YYYY-MM-DD">
+                            </div>
+                            <div class="input-group">
+                                <label class="ocr-label">Expiry Date <i class="fa-solid fa-wand-magic-sparkles"></i></label>
+                                <input type="text" id="expiry_date" class="ocr-field mono-text" readonly placeholder="YYYY-MM-DD">
+                            </div>
+                            
+                            <!-- Geo-tagging -->
+                            <div class="input-group full-width geo-group">
+                                <label><i class="fa-solid fa-location-crosshairs"></i> Cryptographic Geo-Signature</label>
+                                <div class="geo-inputs">
+                                    <input type="text" id="latitude" class="mono-text" readonly placeholder="Latitude">
+                                    <input type="text" id="longitude" class="mono-text" readonly placeholder="Longitude">
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <!-- Simplified Submit Button -->
+                        <button type="submit" class="btn btn-primary" id="submit-btn" disabled>
+                            <i class="fa-solid fa-server"></i> Submit
+                        </button>
+                    </form>
+                </div>
+            </div>
+        </main>
+    </div>
+    
+    <script src="js/form-handler.js"></script>
+</body>
+</html>

@@ -1,0 +1,164 @@
+<!-- frontend/dashboard.html -->
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Bhugarbh Portal | Ministry of Coal, GoI</title>
+    
+    <link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Space+Grotesk:wght@500;600;700&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="https://unpkg.com/leaflet/dist/leaflet.css" />
+    
+    <link rel="stylesheet" href="css/main.css">
+    <link rel="stylesheet" href="css/dashboard.css">
+</head>
+<body>
+    <div class="gov-strip">
+        <div class="gov-strip-content">
+            <span>SIH26024 &middot; Team Tangent &middot; Bhugarbh</span>
+            <span class="mono-text">Ministry of Coal, GoI</span>
+        </div>
+    </div>
+    <div class="tricolor-bar">
+        <div class="saffron"></div>
+        <div class="white"></div>
+        <div class="green"></div>
+    </div>
+
+    <div class="dashboard-layout">
+        <aside class="sidebar">
+            <div class="brand">
+                <i class="fa-solid fa-helmet-safety"></i>
+                <div class="brand-text">
+                    <h2>BHUGARBH</h2>
+                    <span>Ministry of Coal, GoI</span>
+                </div>
+            </div>
+            
+            <p class="nav-label">Monitor</p>
+            <nav class="nav-menu">
+                <a href="#" class="active"><i class="fa-solid fa-chart-pie"></i> <span>Command Dashboard</span></a>
+                <a href="compliance-forms.html"><i class="fa-solid fa-file-signature"></i> <span>Compliance Tracker</span></a>
+                <a href="worker-pass.html"><i class="fa-solid fa-id-card"></i> <span>Field Reports</span></a>
+                <a href="scanner.html"><i class="fa-solid fa-qrcode"></i> <span>Gate Scanner</span></a>
+            </nav>
+            
+            <div class="sidebar-footer">
+                Logged in as<br><strong>Subsidiary Admin — SECL</strong>
+            </div>
+        </aside>
+        
+        <main class="main-content">
+            <header class="top-nav">
+                <div class="header-titles">
+                    <h1>Command Dashboard</h1>
+                    <p class="subtitle">Consolidated view across subsidiaries · Statutory framework: Mines Act 1952</p>
+                </div>
+                <div class="user-role">
+                    <i class="fa-solid fa-user-shield"></i> View as: Regulatory Authority (DGMS)
+                </div>
+            </header>
+            
+            <section class="risk-visualizer-container">
+                <div class="score-card border-green" id="stat-score">
+                    <div class="card-header">
+                        <p class="kpi-label">Statistical Compliance</p>
+                    </div>
+                    <div class="gauge-container">
+                        <div class="gauge">--</div>
+                    </div>
+                    <p class="trend positive"><i class="fa-solid fa-arrow-up"></i> 5% vs last month</p>
+                </div>
+                
+                <div class="score-card border-saffron" id="ai-score">
+                    <div class="card-header">
+                        <p class="kpi-label">AI Predicted Risk</p>
+                    </div>
+                    <div class="gauge-container">
+                        <div class="gauge">--</div>
+                    </div>
+                    <p class="trend negative"><i class="fa-solid fa-arrow-down"></i> 2% vs last month</p>
+                </div>
+            </section>
+            
+            <!-- Side-by-Side Map and Alerts Grid -->
+            <div class="bottom-grid">
+                
+                <!-- LEFT: Floating Polygon Map -->
+                <div class="map-bare-container">
+                    <div class="map-header">
+                        <div>
+                            <h3 id="map-title" class="font-display">Field Activity Map</h3>
+                            <span class="mono-text text-muted">Live · updated 2 min ago</span>
+                        </div>
+                    </div>
+                    
+                    <div class="map-legend">
+                        <span><i class="dot-legend green"></i> Compliant</span>
+                        <span><i class="dot-legend yellow"></i> Under review</span>
+                        <span><i class="dot-legend red"></i> Active violation</span>
+                    </div>
+
+                    <div class="map-relative-container">
+                        <div id="demo-overlay" class="demo-overlay" style="display: none;">
+                            <i class="fa-solid fa-triangle-exclamation"></i>
+                            <span>DEMO MODE: OUTSIDE COAL FIELD</span>
+                        </div>
+                        <section id="map-container" class="map-view"></section>
+                    </div>
+                </div>
+
+                <!-- RIGHT: AI Risk Alerts Panel -->
+                <div class="alerts-wrapper border-red">
+                    <div class="map-header" style="margin-bottom: 20px;">
+                        <div>
+                            <h3 class="font-display">AI Risk Alerts</h3>
+                            <span class="mono-text text-muted">3 active anomalies</span>
+                        </div>
+                    </div>
+                    
+                    <div class="alerts-list">
+                        <div class="alert-item">
+                            <div class="alert-icon bg-red">H</div>
+                            <div class="alert-content">
+                                <h4>Recurring ventilation shortfall</h4>
+                                <p>Jharia UG-4 · 3rd occurrence in 90 days</p>
+                                <span class="alert-tag">pattern: repeat violation</span>
+                            </div>
+                        </div>
+                        
+                        <div class="alert-item">
+                            <div class="alert-icon bg-red">H</div>
+                            <div class="alert-content">
+                                <h4>Overdue statutory return</h4>
+                                <p>Dipka OCP · Environment (Protection) Act</p>
+                                <span class="alert-tag">pattern: reporting delay</span>
+                            </div>
+                        </div>
+                        
+                        <div class="alert-item">
+                            <div class="alert-icon bg-amber">M</div>
+                            <div class="alert-content">
+                                <h4>Attendance anomaly</h4>
+                                <p>Contractor site · biometric mismatch</p>
+                                <span class="alert-tag">pattern: anomaly detection</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+            </div>
+            
+            <footer class="main-footer">
+                <span>Audit trail secured under IT Act, 2000</span>
+                <span>Data last synced: <span class="mono-text">Today, 11:42 IST</span></span>
+            </footer>
+        </main>
+    </div>
+    
+    <script src="https://unpkg.com/leaflet/dist/leaflet.js"></script>
+    <script src="js/dashboard-api.js"></script>
+    <script src="js/map-leaflet.js"></script>
+</body>
+</html>

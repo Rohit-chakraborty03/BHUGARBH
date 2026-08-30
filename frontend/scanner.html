@@ -1,0 +1,105 @@
+<!-- frontend/scanner.html -->
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Gate Scanner | Ministry of Coal, GoI</title>
+    
+    <link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Space+Grotesk:wght@500;600;700&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <link rel="stylesheet" href="css/main.css">
+    <link rel="stylesheet" href="css/dashboard.css">
+    <link rel="stylesheet" href="css/scanner.css"> 
+</head>
+<body>
+    <div class="gov-strip">
+        <div class="gov-strip-content">
+            <span>SIH26024 &middot; Team Tangent &middot; Bhugarbh</span>
+            <span class="mono-text">Ministry of Coal, GoI</span>
+        </div>
+    </div>
+    <div class="tricolor-bar">
+        <div class="saffron"></div><div class="white"></div><div class="green"></div>
+    </div>
+
+    <div class="dashboard-layout">
+        <aside class="sidebar">
+            <div class="brand">
+                <i class="fa-solid fa-helmet-safety"></i>
+                <div class="brand-text"><h2>Bhugarbh</h2><span>Ministry of Coal, GoI</span></div>
+            </div>
+            <p class="nav-label">Security</p>
+            <nav class="nav-menu">
+                <a href="dashboard.html"><i class="fa-solid fa-chart-pie"></i> <span>Command Dashboard</span></a>
+                <a href="worker-pass.html"><i class="fa-solid fa-id-card"></i> <span>Worker Management</span></a>
+                <a href="#" class="active"><i class="fa-solid fa-qrcode"></i> <span>Gate Scanner</span></a>
+            </nav>
+            <div class="sidebar-footer">Logged in as<br><strong>Gate Officer — Checkpoint Alpha</strong></div>
+        </aside>
+        
+        <main class="main-content">
+            <header class="top-nav">
+                <div class="header-titles">
+                    <h1>Access Control Scanner</h1>
+                </div>
+                <div class="user-role"><i class="fa-solid fa-shield-halved"></i> Live Verification</div>
+            </header>
+            
+            <div class="scanner-container">
+                <!-- Camera Viewfinder Panel -->
+                <div class="panel border-saffron">
+                    <h3 class="panel-title"><i class="fa-solid fa-camera"></i> Scan Worker ID</h3>
+                    
+                    <!-- Check-in / Check-out Toggle -->
+                    <div class="scan-mode-toggle">
+                        <label class="mode-label">
+                            <input type="radio" name="scan-mode" value="checkin" checked>
+                            <strong><i class="fa-solid fa-arrow-right-to-bracket"></i> Check-In (Entry)</strong>
+                        </label>
+                        <label class="mode-label">
+                            <input type="radio" name="scan-mode" value="checkout">
+                            <strong><i class="fa-solid fa-arrow-right-from-bracket"></i> Check-Out (Exit)</strong>
+                        </label>
+                    </div>
+
+                    <div id="reader" class="scanner-box"></div>
+                    <button id="start-scan-btn" class="btn btn-primary start-btn">
+                        <i class="fa-solid fa-video"></i> Start Camera
+                    </button>
+                </div>
+
+                <!-- Live Results Panel -->
+                <div class="panel border-navy">
+                    <h3 class="panel-title"><i class="fa-solid fa-server"></i> Clearance Status</h3>
+                    
+                    <div id="default-status" class="status-box waiting">
+                        <i class="fa-solid fa-expand" style="font-size: 3rem; opacity: 0.3;"></i>
+                        <p>Awaiting QR Scan...</p>
+                    </div>
+
+                    <div id="granted-status" class="status-box granted" style="display: none;">
+                        <i class="fa-solid fa-circle-check" style="font-size: 4rem;"></i>
+                        <h2 style="margin: 10px 0;">SUCCESS</h2>
+                        <h4 id="scanned-message">--</h4>
+                        <p class="mono-text shift-details-text" id="shift-details"></p>
+                        <button class="btn btn-secondary action-btn" onclick="resetScannerUI()">Ready for Next Scan</button>
+                    </div>
+
+                    <div id="denied-status" class="status-box denied" style="display: none;">
+                        <i class="fa-solid fa-circle-xmark" style="font-size: 4rem;"></i>
+                        <h2 style="margin: 10px 0;">ACTION DENIED</h2>
+                        <p id="error-message">Invalid or expired credential.</p>
+                        <button class="btn btn-secondary action-btn" onclick="resetScannerUI()">Reset Scanner</button>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+    
+    <!-- The external QR Code reading library -->
+    <script src="https://unpkg.com/html5-qrcode"></script>
+    <script src="js/scanner.js"></script>
+</body>
+</html>

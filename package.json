@@ -13,9 +13,15 @@
   "license": "ISC",
   "author": "Rohit Chakravorty, Priyanshu Raj, Abhijeet Tewary",
   "type": "commonjs",
-  "main": "index.js",
+  "main": "app.js",
   "scripts": {
-    "start": "node app.js",
-    "dev":"nodemon app.js"
+    "start": "node backend_node/app.js",
+    "dev": "nodemon backend_node/app.js"
+  },
+  "dependencies": {
+    "cors": "^2.8.6",
+    "dotenv": "^17.4.2",
+    "express": "^5.2.1",
+    "pg": "^8.23.0"
   }
 }

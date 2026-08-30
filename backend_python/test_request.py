@@ -24,7 +24,7 @@ print("-------------------------------------")
 print(" 2. TESTING OCR DOCUMENT PIPELINE    ")
 print("--------------------------------------")
 # Make sure you have a test image at this exact location!
-image_path = "uploads/raw-scans/sample.jpg" 
+image_path = "../uploads/raw-scans/sample.jpg" 
 
 try:
     with open(image_path, 'rb') as img:

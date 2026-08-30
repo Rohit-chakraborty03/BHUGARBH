@@ -16,6 +16,7 @@ with open(MODEL_PATH, 'rb') as file:
 def predict_risk():
     try:
         data = request.json
+        mine_id = data.get('mine_id', 'UNKNOWN')
         nrri = float(data.get('nrri', 0))
         ncri = float(data.get('ncri', 0))
         illegal_ot = float(data.get('illegal_ot_incidents', 0))
@@ -38,6 +39,7 @@ def predict_risk():
         
         return jsonify({
             "status": "success",
+            "mine_id": mine_id,
             "calculated_omsr": round(omsr, 2),
             "ai_predicted_risk_label": base_risk_score,
             "adjusted_risk_score": adjusted_risk_score

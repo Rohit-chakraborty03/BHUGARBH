@@ -16,6 +16,11 @@ const{createWorkerTable} = require("../backend_node/models/Worker");
 const{createAttendanceTable} = require("../backend_node/models/Attendance");
 const workerRoutes = require("../backend_node/routes/worker.routes");
 const attendanceRoutes = require("../backend_node/routes/attendence.routes");
+const inspectionRoutes = require("../backend_node/routes/inspection.routes");
+const authRoutes = require("../backend_node/routes/auth.routes")
+
+
+
 app.get('/health', (req, res) => {
   res.json({ status: 'Server is running' });
 });
@@ -28,7 +33,8 @@ createAttendanceTable();
 
 app.use("/api/worker",workerRoutes);
 app.use("/api/attendance",attendanceRoutes);
-
+app.use("/api/inspections",inspectionRoutes);
+app.use("/api/auth",authRoutes);
 
 const PORT = process.env.PORT;
 app.listen(PORT, () => {

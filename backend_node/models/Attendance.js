@@ -7,7 +7,7 @@ const createAttendanceTable= async()=>{
       worker_id UUID REFERENCES workers(id) ON DELETE CASCADE,
       check_in_time TIMESTAMP NOT NULL,
       check_out_time TIMESTAMP,
-      duration_hours DECIMAL(5, 2),
+      duration_hours NUMERIC(10, 9),
       is_overtime BOOLEAN DEFAULT false
     )`
 

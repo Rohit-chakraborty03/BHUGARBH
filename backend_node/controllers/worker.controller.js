@@ -28,4 +28,18 @@ const registerWorker = async(req,res)=>{
     }
 };
 
-module.exports = {registerWorker};
+const getWorkerById = async(req,res)=>{
+    const employee_id= req.params.id;
+    
+       try {
+        const miner = await pool.query("SELECT name,contractor_name,qr_token FROM workers WHERE employee_id = $1",[employee_id]);
+        if (miner.rows.length === 0) {
+            return res.status(404).json({ message: "Worker not found in database." });
+        }
+        return res.status(200).json({ worker: miner.rows[0] });
+    } catch (error) {
+        console.log('Error fetching worker:', error);
+        return res.status(500).json({ message: "Internal server error" });
+    }
+}
+module.exports = {registerWorker,getWorkerById};

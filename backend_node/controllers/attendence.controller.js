@@ -52,7 +52,10 @@ const workerCheckOut = async (req, res) => {
     }
 
     try {
-        const workerQuery = await pool.query("SELECT id, name FROM workers WHERE qr_token = $1", [qr_token]);
+        const workerQuery = await pool.query(
+            "SELECT id, name FROM workers WHERE qr_token = $1", 
+            [qr_token]
+        );
         
         if (workerQuery.rows.length === 0) {
             return res.status(404).json({ message: "Invalid QR Code. Worker not found." });
@@ -61,6 +64,7 @@ const workerCheckOut = async (req, res) => {
         const workerId = workerQuery.rows[0].id;
         const workerName = workerQuery.rows[0].name;
 
+        // 2. Find the active shift
         const activeShiftQuery = await pool.query(
             "SELECT id, check_in_time FROM attendance WHERE worker_id = $1 AND check_out_time IS NULL ORDER BY check_in_time DESC LIMIT 1",
             [workerId]
@@ -71,11 +75,18 @@ const workerCheckOut = async (req, res) => {
         }
 
         const shiftId = activeShiftQuery.rows[0].id;
-        const checkInTime = new Date(activeShiftQuery.rows[0].check_in_time);
-        const checkOutTime = new Date();
+
+
+        let checkInTime = new Date(activeShiftQuery.rows[0].check_in_time);
+        
+        const offsetMs = checkInTime.getTimezoneOffset() * 60 * 1000;
+        checkInTime = new Date(checkInTime.getTime() - offsetMs);
+
+        const checkOutTime = new Date(); 
+
 
         const diffInMs = checkOutTime - checkInTime;
-        const durationHours = parseFloat((diffInMs / (1000 * 60 * 60)).toFixed(2));
+        const durationHours = parseFloat((diffInMs / (1000 * 60 * 60)).toFixed(4));
         const isOvertime = durationHours > 8.0;
 
         const updateQuery = `

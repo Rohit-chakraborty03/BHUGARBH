@@ -22,7 +22,7 @@
     </div>
 
     <div class="dashboard-layout">
-        <!-- Sidebar placeholder (Add yours later) -->
+        <!-- Sidebar placeholder (Drop your existing sidebar here) -->
         <aside class="sidebar"></aside>
         
         <main class="main-content">
@@ -39,7 +39,6 @@
                     <div class="ticket-list-header">
                         <h3><i class="fa-solid fa-inbox"></i> Open Hazards</h3>
                     </div>
-                    <!-- Tickets injected by JS -->
                 </div>
 
                 <!-- Right Column: Fix Form -->
@@ -58,9 +57,20 @@
                         <label>Corrective Action Taken</label>
                         <textarea id="contractor-comment" rows="4" placeholder="Detail the fix applied..." style="width: 100%;"></textarea>
                     </div>
+
+                    <!-- Geo-Signature Live Coordinates & Time -->
+                    <div class="input-group" style="margin-bottom: 15px;">
+                        <label><i class="fa-solid fa-location-crosshairs" style="color: var(--saffron);"></i> Live Geo-Signature Tracking</label>
+                        <div style="display: flex; gap: 10px;">
+                            <input type="text" id="c-latitude" class="mono-text" readonly placeholder="Fetching Lat..." style="flex: 1; background: var(--paper);">
+                            <input type="text" id="c-longitude" class="mono-text" readonly placeholder="Fetching Lng..." style="flex: 1; background: var(--paper);">
+                            <input type="text" id="c-timestamp" class="mono-text" readonly placeholder="Time..." style="flex: 1.5; background: var(--paper); font-size: 11px;">
+                        </div>
+                    </div>
+
                     <div class="input-group" style="margin-bottom: 25px;">
-                        <label>Upload Photographic Evidence</label>
-                        <input type="file" id="contractor-proof" accept="image/*" style="width: 100%;">
+                        <label>Live Photographic Evidence (Requires Camera)</label>
+                        <input type="file" id="contractor-proof" accept="image/*" capture="environment" style="width: 100%;">
                     </div>
                     
                     <button class="btn btn-primary" id="btn-submit-fix"><i class="fa-solid fa-cloud-arrow-up"></i> Submit for Verification</button>

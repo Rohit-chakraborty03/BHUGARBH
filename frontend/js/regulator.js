@@ -1,40 +1,61 @@
 // frontend/js/regulator.js
 
 let selectedTicketId = null;
+let selectedMineId = null; // NEW: Track the Mine ID so we can hide it on the map later
 
-// Mock Data representing Rohit's DB response for Pending Verification tickets
-const mockPendingTickets = [
-    { 
-        id: "TKT-103", 
-        cert: "BHUGARBH-7731", 
-        hazard: "Water Logging", 
-        mine: "SECL-01", 
-        comment: "Pumped out 4000L of water using high-capacity industrial pumps and secured the drainage pipeline.", 
-        proof: "https://images.unsplash.com/photo-1578575437130-527eed3abbec?w=500" 
-    }
-];
-
-document.addEventListener('DOMContentLoaded', () => {
+document.addEventListener('DOMContentLoaded', async () => {
     const listEl = document.getElementById('pending-tickets-list');
     
-    mockPendingTickets.forEach(tkt => {
-        const div = document.createElement('div');
-        div.className = 'ticket-item';
-        div.innerHTML = `<h4>${tkt.hazard}</h4><p>${tkt.cert} | Mine: ${tkt.mine}</p>`;
-        div.onclick = () => loadTicket(tkt, div);
-        listEl.appendChild(div);
-    });
+    listEl.innerHTML = `
+        <div class="ticket-list-header">
+            <h3><i class="fa-solid fa-clipboard-check"></i> Pending Verification</h3>
+        </div>
+        <div style="padding: 25px; text-align: center; color: var(--navy-light);">
+            <i class="fa-solid fa-circle-notch fa-spin"></i> Fetching pending tickets...
+        </div>
+    `;
+
+    try {
+        const res = await fetch('http://localhost:3000/api/tickets?status=Pending%20Verification');
+        const pendingTickets = await res.json();
+        
+        listEl.innerHTML = `<div class="ticket-list-header"><h3><i class="fa-solid fa-clipboard-check"></i> Pending Verification</h3></div>`;
+        
+        if (pendingTickets.length === 0) {
+            listEl.innerHTML += `<div style="padding: 20px; text-align: center; color: var(--navy-light);">No pending verification tickets.</div>`;
+            return;
+        }
+
+        pendingTickets.forEach(tkt => {
+            const hazardText = (tkt.ocr_data && tkt.ocr_data.hazards) ? tkt.ocr_data.hazards.join(", ") : "N/A";
+            const certNo = (tkt.ocr_data && tkt.ocr_data.certificate_no) ? tkt.ocr_data.certificate_no : "Unknown Cert";
+            const mineId = tkt.mine_id || "Unknown Mine";
+            const contractorComment = tkt.contractor_comment || "No comment provided.";
+            const proofUrl = tkt.proof_url || "";
+
+            const div = document.createElement('div');
+            div.className = 'ticket-item';
+            div.innerHTML = `<h4>${hazardText}</h4><p>${certNo} | Mine: ${mineId}</p>`;
+            div.onclick = () => loadTicket(tkt.id, hazardText, certNo, mineId, contractorComment, proofUrl, div);
+            listEl.appendChild(div);
+        });
+
+    } catch (err) {
+        listEl.innerHTML += `<div style="padding: 20px; text-align: center; color: #dc2626;"><i class="fa-solid fa-triangle-exclamation"></i> Failed to connect to server.</div>`;
+    }
 });
 
-function loadTicket(tkt, element) {
+function loadTicket(id, hazardText, certNo, mineId, comment, proofUrl, element) {
     document.querySelectorAll('.ticket-item').forEach(el => el.classList.remove('active'));
     element.classList.add('active');
     
-    selectedTicketId = tkt.id;
-    document.getElementById('r-ticket-id').textContent = `${tkt.cert} | Mine: ${tkt.mine}`;
-    document.getElementById('r-hazard-title').textContent = tkt.hazard;
-    document.getElementById('r-comment').textContent = tkt.comment;
-    document.getElementById('r-proof-img').src = tkt.proof;
+    selectedTicketId = id;
+    selectedMineId = mineId; // Save this globally so the Approve button can grab it
+    
+    document.getElementById('r-ticket-id').textContent = `${certNo} | Mine: ${mineId}`;
+    document.getElementById('r-hazard-title').textContent = hazardText;
+    document.getElementById('r-comment').textContent = comment;
+    document.getElementById('r-proof-img').src = proofUrl;
     
     document.getElementById('verify-panel').style.display = 'block';
 }
@@ -48,14 +69,21 @@ document.getElementById('btn-approve').addEventListener('click', async () => {
         const response = await fetch('http://localhost:3000/api/tickets/approve', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ 
-                ticket_id: selectedTicketId, 
-                status: "Resolved" 
-            })
+            body: JSON.stringify({ ticket_id: selectedTicketId }) 
         });
         
         if (response.ok) {
-            alert("Approved! Issue closed and ML Risk Score recalculating.");
+            const data = await response.json();
+            
+            // FRONTEND MEMORY HACK: Save the Mine ID to localStorage so the map hides it immediately
+            const hiddenMines = JSON.parse(localStorage.getItem('hacked_resolved_mines') || '[]');
+            if (!hiddenMines.includes(selectedMineId)) {
+                hiddenMines.push(selectedMineId);
+                localStorage.setItem('hacked_resolved_mines', JSON.stringify(hiddenMines));
+            }
+
+            const newRiskMsg = data.risk_label ? `\nNew Mine Risk Level: ${data.risk_label}` : '';
+            alert("Approved! Issue closed." + newRiskMsg);
             location.reload();
         } else {
             throw new Error("Approval Failed");
@@ -77,10 +105,7 @@ document.getElementById('btn-reject').addEventListener('click', async () => {
         const response = await fetch('http://localhost:3000/api/tickets/reject', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ 
-                ticket_id: selectedTicketId, 
-                rejection_reason: reason 
-            })
+            body: JSON.stringify({ ticket_id: selectedTicketId, rejection_reason: reason })
         });
 
         if (response.ok) {

@@ -78,8 +78,9 @@ const getDashboardData = async (req, res) => {
 const getMapAndAlertsData = async (req, res) => {
     try {
         const query = `
-            SELECT mine_id, latitude, longitude, nrri_score, ncri_score, omsr_score, risk_label, ocr_data, server_synced_at
+            SELECT mine_id, latitude, longitude, nrri_score, ncri_score, omsr_score, risk_label, ocr_data, server_synced_at, status
             FROM inspections 
+            WHERE status != 'Resolved'
             ORDER BY server_synced_at DESC 
             LIMIT 50;
         `;

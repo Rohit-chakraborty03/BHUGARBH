@@ -41,8 +41,7 @@ async function fetchLiveMapAndAlerts(map, fitBounds = true) {
             // FRONTEND FILTERING MAGIC:
             // 1. If we approved it manually via the portal, DO NOT draw it.
             if (hiddenMines.includes(insp.mine_id)) return;
-            // 2. If Priyanshu's ML model says it's Low Risk (Safe), DO NOT draw it.
-            if (!isHigh && !isMedium) return;
+            // 2. We now draw all active tickets (including Low risk) per user request.
 
             const lat = parseFloat(insp.latitude);
             const lng = parseFloat(insp.longitude);
@@ -67,8 +66,10 @@ async function fetchLiveMapAndAlerts(map, fitBounds = true) {
 
                 bounds.push([displayLat, displayLng]);
                 
-                // Color strictly for active High/Medium issues
-                const markerColor = isHigh ? '#dc2626' : '#e07f1f'; 
+                // Color for active issues
+                let markerColor = '#16a34a'; // Low risk
+                if (isHigh) markerColor = '#dc2626';
+                else if (isMedium) markerColor = '#e07f1f';
                 
                 L.circleMarker([displayLat, displayLng], {
                     radius: 8, 
@@ -78,20 +79,23 @@ async function fetchLiveMapAndAlerts(map, fitBounds = true) {
                     fillOpacity: 0.9
                 }).addTo(map).bindPopup(`
                     <b>Mine ID:</b> ${insp.mine_id}<br>
-                    <b>Status:</b> <span style="color: #dc2626;">Active Violation</span><br>
+                    <b>Status:</b> <span style="color: ${markerColor};">${insp.status || 'Active Violation'}</span><br>
                     <b>NRRI:</b> ${insp.nrri_score} | <b>NCRI:</b> ${insp.ncri_score}<br>
                     <b>Risk:</b> ${insp.risk_label}
                 `);
 
                 // Populate Alerts Panel
                 activeAlertsCount++;
-                const iconLetter = isHigh ? 'H' : 'M';
-                const iconClass = isHigh ? 'bg-red' : 'bg-amber';
+                let iconLetter = 'L';
+                let iconClass = 'bg-green';
+                if (isHigh) { iconLetter = 'H'; iconClass = 'bg-red'; }
+                else if (isMedium) { iconLetter = 'M'; iconClass = 'bg-amber'; }
+
                 const hazards = insp.ocr_data?.hazards ? insp.ocr_data.hazards.join(", ") : "Regulatory Violation";
                 
                 alertsList.innerHTML += `
                     <div class="alert-item">
-                        <div class="alert-icon ${iconClass}">${iconLetter}</div>
+                        <div class="alert-icon ${iconClass}" style="${!isHigh && !isMedium ? 'background-color: #16a34a; color: white;' : ''}">${iconLetter}</div>
                         <div class="alert-content">
                             <h4>${hazards}</h4>
                             <p>Mine ID: ${insp.mine_id} | OMSR: ${insp.omsr_score || 'N/A'}</p>

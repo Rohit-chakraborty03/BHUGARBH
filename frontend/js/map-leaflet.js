@@ -10,7 +10,8 @@ document.addEventListener('DOMContentLoaded', () => {
 
 async function fetchLiveMapAndAlerts(map, fitBounds = true) {
     try {
-        const response = await fetch(`http://localhost:3000/api/dashboard/map-data?_t=${Date.now()}`);
+        const mineParam = typeof currentGlobalMineId !== 'undefined' ? currentGlobalMineId : 'ALL';
+        const response = await fetch(`http://localhost:3000/api/dashboard/map-data?mine_id=${mineParam}&_t=${Date.now()}`);
         const data = await response.json();
         
         const bounds = [];

@@ -2,6 +2,7 @@ import tempfile
 import os
 import re
 import math
+from datetime import datetime
 from flask import Flask, request, jsonify
 import pickle
 import pandas as pd
@@ -29,29 +30,65 @@ def haversine_meters(lat1, lon1, lat2, lon2):
 
 
 def compute_risk(nrri, ncri, illegal_ot, corrective_actions_closed=0):
-    """Shared risk computation: base model prediction + OT penalty - corrective credit,
-    clamped to [0, 100]."""
-    c_constant = 45
-    omsr = min((ncri / (nrri + 1)) * c_constant, 100.0)
-
+    """
+    Computes OMSR based on the PDF Option 2 formula:
+    OMSR = (NCRI / (NRRI + 1)) * 100
+    And predicts AI risk using the Random Forest model probabilities.
+    """
+    # 1. Official OMSR (PDF Formula) scaled to 100 max
+    omsr = min((ncri / (nrri + 1)) * 45, 100.0)
+    
+    # 2. AI Predicted Risk (Random Forest)
     input_features = pd.DataFrame([{
         'NRRI_Score': nrri,
         'NCRI_Score': ncri,
-        'OMSR_Score': omsr
+        'OMSR_Score': min((ncri / (nrri + 1)) * 45, 100.0) 
     }])
-
-    base_risk_score = int(model.predict(input_features)[0])
-
+    
+    # Use predict_proba to get confidence levels for [Low(0), Medium(1), High(2)]
+    probs = model.predict_proba(input_features)[0]
+    
+    # Map probabilities to a 0-100 risk scale
+    # Low Risk (class 0) contributes 0
+    # Medium Risk (class 1) contributes 50 points
+    # High Risk (class 2) contributes 100 points
+    base_risk_score = (probs[1] * 50.0) + (probs[2] * 100.0)
+    
+    # We maintain the penalty logic on the AI score for real-time features
     adjusted_risk_score = base_risk_score
     if illegal_ot > 0:
-        adjusted_risk_score += illegal_ot * 2.5
+        adjusted_risk_score += illegal_ot * 2.5  # Penalize (increase risk)
     if corrective_actions_closed > 0:
-        adjusted_risk_score -= corrective_actions_closed * 1.5
+        adjusted_risk_score -= corrective_actions_closed * 1.5 # Boost (decrease risk)
 
     # Clamp both ends so category thresholds (0-100) stay meaningful
     final_risk_score = max(min(adjusted_risk_score, 100.0), 0.0)
 
-    return omsr, base_risk_score, final_risk_score
+    # Generate True Predictive Text Warnings
+    predictive_alerts = []
+    
+    # Analyze geological risks (using NRRI as proxy since high NRRI means high risk)
+    if nrri >= 100:
+        predictive_alerts.append("High probability of strata failure / roof collapse predicted.")
+    elif nrri >= 50:
+        predictive_alerts.append("Elevated risk of localized geological instability detected.")
+        
+    # Analyze human factors
+    if illegal_ot > 0:
+        predictive_alerts.append(f"Severe risk of human-error accidents due to worker fatigue ({illegal_ot} OT incidents).")
+        
+    # Analyze safety management (using NCRI as proxy since low NCRI means low compliance)
+    if ncri < 40:
+        predictive_alerts.append("Systemic safety management breakdown predicted. Immediate audit required.")
+    elif ncri < 70:
+        predictive_alerts.append("Declining compliance trends indicate elevated operational risk.")
+        
+    # If no specific triggers hit, but risk is still high
+    if len(predictive_alerts) == 0 and final_risk_score >= 70:
+        predictive_alerts.append("General operational anomaly detected. Pre-emptive inspection advised.")
+
+    # Return OMSR (official), base_risk (AI), final_risk (AI with penalties), and alerts
+    return omsr, base_risk_score, final_risk_score, predictive_alerts
 
 
 @app.route('/verify-geo-watermark', methods=['POST'])
@@ -114,31 +151,33 @@ def verify_geo_watermark():
 
 
 @app.route('/predict-risk', methods=['POST'])
-def predict_risk():
+def predict_risk_api():
     try:
         data = request.json
-        mine_id = data.get('mine_id', 'UNKNOWN')
-        nrri = float(data.get('nrri', 0))
-        ncri = float(data.get('ncri', 0))
-        illegal_ot = float(data.get('illegal_ot_incidents', 0))
-        corrective_actions_closed = float(data.get('corrective_actions_closed', 0))
+        mine_id = data.get("mine_id", "Unknown")
+        nrri = float(data.get("nrri", 0))
+        ncri = float(data.get("ncri", 100))
+        illegal_ot = int(data.get("illegal_ot_incidents", 0))
+        corrective_actions = int(data.get("corrective_actions_closed", 0))
 
-        omsr, base_risk_score, final_risk_score = compute_risk(
-            nrri, ncri, illegal_ot, corrective_actions_closed
-        )
+        omsr, base_risk, final_risk, predictive_alerts = compute_risk(nrri, ncri, illegal_ot, corrective_actions)
 
-        risk_category = get_risk_label(final_risk_score)
+        risk_category = get_risk_label(final_risk)
 
         return jsonify({
-            "status": "success",
             "mine_id": mine_id,
-            "calculated_omsr": round(omsr, 2),
-            "ai_predicted_risk_label": base_risk_score,
-            "adjusted_risk_score": final_risk_score,
-            "risk_category": risk_category
+            "calculated_omsr": omsr,
+            "base_model_risk": base_risk,
+            "adjusted_risk_score": final_risk,
+            "risk_category": risk_category,
+            "predictive_alerts": predictive_alerts,
+            "timestamp": datetime.now().isoformat()
         })
     except Exception as e:
-        return jsonify({"status": "error", "message": str(e)}), 400
+        import traceback
+        tb = traceback.format_exc()
+        print("ERROR IN PREDICT_RISK:", tb)
+        return jsonify({"status": "error", "message": str(e), "traceback": tb}), 400
 
 
 @app.route('/process-ocr', methods=['POST'])

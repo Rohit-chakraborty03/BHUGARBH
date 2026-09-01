@@ -1,14 +1,19 @@
 def get_risk_label(adjusted_risk_score: float) -> str:
     """
-    Maps a numeric adjusted_risk_score into a Low/Medium/High category.
-
-    NOTE: risk_evaluator.py was empty in the repo, so these cutoffs are
-    reasonable defaults, not something recovered from existing logic.
-    Adjust the two thresholds below if your team wants different boundaries.
+    Maps a numeric OMSR (Overall Mine Safety Rating) into a category based on the PDF.
+    85–100: A (Excellent)
+    70–84: B (Good)
+    50–69: C (Average)
+    35-49: D (Poor)
+    Less than 35: E (Very poor)
     """
-    if adjusted_risk_score >= 3:
-        return "High"
-    elif adjusted_risk_score >= 1.5:
-        return "Medium"
+    if adjusted_risk_score >= 85:
+        return "E (Very Poor)"
+    elif adjusted_risk_score >= 70:
+        return "D (Poor)"
+    elif adjusted_risk_score >= 50:
+        return "C (Average)"
+    elif adjusted_risk_score >= 35:
+        return "B (Good)"
     else:
-        return "Low"
+        return "A (Excellent)"

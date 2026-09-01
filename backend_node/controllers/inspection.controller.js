@@ -4,6 +4,8 @@ const submitInspection = async (req, res) => {
     const { 
         mine_id, 
         inspector_id, 
+        latitude,       
+        longitude,      
         nrri_score, 
         ncri_score, 
         ocr_data, 
@@ -16,7 +18,6 @@ const submitInspection = async (req, res) => {
     }
 
     try {
-        
         const otCountQuery = `
             SELECT COUNT(*) AS illegal_ot_incidents 
             FROM (
@@ -31,7 +32,6 @@ const submitInspection = async (req, res) => {
         const otResult = await pool.query(otCountQuery, [mine_id]);
         const illegalOtCount = parseInt(otResult.rows[0].illegal_ot_incidents || 0, 10);
 
-        
         let omsrScore = 0;
         let riskLabel = "Low";
 
@@ -49,7 +49,7 @@ const submitInspection = async (req, res) => {
             if (pyResponse.ok) {
                 const pyData = await pyResponse.json();
                 omsrScore = pyData.calculated_omsr;
-                riskLabel = `Score_${pyData.adjusted_risk_score}`;
+                riskLabel = pyData.risk_category; // CHANGED: was `Score_${pyData.adjusted_risk_score}`
             } else {
                 omsrScore = Math.min((parseFloat(ncri_score) / (parseFloat(nrri_score) + 1)) * 45, 100.0);
             }
@@ -60,17 +60,18 @@ const submitInspection = async (req, res) => {
 
         omsrScore = parseFloat(Number(omsrScore).toFixed(2));
 
-        
         const insertQuery = `
             INSERT INTO inspections 
-            (mine_id, inspector_id, nrri_score, ncri_score, omsr_score, risk_label, ocr_data, document_url, offline_created_at) 
-            VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9) 
+            (mine_id, inspector_id, latitude, longitude, nrri_score, ncri_score, omsr_score, risk_label, ocr_data, document_url, offline_created_at) 
+            VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11) 
             RETURNING *;
         `;
 
         const values = [
             mine_id,
             inspector_id || null,
+            latitude || null,      
+            longitude || null,     
             nrri_score,
             ncri_score,
             omsrScore,
@@ -93,8 +94,11 @@ const submitInspection = async (req, res) => {
         });
 
     } catch (error) {
-        console.error("Inspection Submission Error:", error);
-        return res.status(500).json({ message: "Internal Server Error" });
+        console.error("Inspection Submission Error (SQL):", error.message);
+        return res.status(500).json({ 
+            message: "Internal Server Error",
+            details: error.message
+        });
     }
 };
 

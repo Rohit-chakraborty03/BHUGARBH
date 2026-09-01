@@ -1,20 +1,16 @@
-<!-- frontend/compliance-forms.html -->
 <!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Compliance Tracker | Ministry of Coal, GoI</title>
-    
     <link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Space+Grotesk:wght@500;600;700&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-    
     <link rel="stylesheet" href="css/main.css">
     <link rel="stylesheet" href="css/dashboard.css">
     <link rel="stylesheet" href="css/forms.css">
 </head>
 <body>
-    <!-- GOVERNMENT ID STRIP -->
     <div class="gov-strip">
         <div class="gov-strip-content">
             <span>SIH26024 &middot; Team Tangent &middot; Bhugarbh</span>
@@ -22,22 +18,15 @@
         </div>
     </div>
     <div class="tricolor-bar">
-        <div class="saffron"></div>
-        <div class="white"></div>
-        <div class="green"></div>
+        <div class="saffron"></div><div class="white"></div><div class="green"></div>
     </div>
 
     <div class="dashboard-layout">
-        <!-- Official Navy Sidebar -->
         <aside class="sidebar">
             <div class="brand">
                 <i class="fa-solid fa-helmet-safety"></i>
-                <div class="brand-text">
-                    <h2>Bhugarbh</h2>
-                    <span>Ministry of Coal, GoI</span>
-                </div>
+                <div class="brand-text"><h2>Bhugarbh</h2><span>Ministry of Coal, GoI</span></div>
             </div>
-            
             <p class="nav-label">Monitor</p>
             <nav class="nav-menu">
                 <a href="dashboard.html"><i class="fa-solid fa-chart-pie"></i> <span>Command Dashboard</span></a>
@@ -45,109 +34,142 @@
                 <a href="worker-pass.html"><i class="fa-solid fa-id-card"></i> <span>Field Reports</span></a>
                 <a href="scanner.html"><i class="fa-solid fa-qrcode"></i> <span>Gate Scanner</span></a>
             </nav>
-            
-            <div class="sidebar-footer">
-                Logged in as<br><strong>Subsidiary Admin — SECL</strong>
-            </div>
         </aside>
         
-        <!-- Main Content Area -->
         <main class="main-content">
             <header class="top-nav">
                 <div class="header-titles">
                     <h1>AI Compliance Tracker</h1>
-                    <!-- Removed Subtitle Here -->
                 </div>
                 <div class="user-role">
+                    <span id="network-status" style="color: #16a34a; margin-right: 15px;"><i class="fa-solid fa-wifi"></i> Online</span>
                     <i class="fa-solid fa-file-shield"></i> Secure Data Entry
                 </div>
             </header>
             
-            <!-- Split Screen Container -->
             <div class="split-screen-container">
-                
-                <!-- LEFT: Document Upload Panel -->
+                <!-- LEFT: Upload Panel -->
                 <div class="panel document-panel">
                     <div class="panel-header">
-                        <h3><i class="fa-solid fa-file-import"></i> 1. Secure Upload</h3>
-                        <!-- Removed Node.js Badge Here -->
+                        <h3><i class="fa-solid fa-file-import"></i> 1. Document / Evidence</h3>
+                    </div>
+
+                    <div class="scan-mode-toggle" style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 20px;">
+                        <label class="mode-label">
+                            <input type="radio" name="form-mode" value="ocr_report" checked>
+                            <strong><i class="fa-solid fa-file-lines"></i> Old Paper Report</strong>
+                        </label>
+                        <label class="mode-label">
+                            <input type="radio" name="form-mode" value="new_complaint">
+                            <strong><i class="fa-solid fa-triangle-exclamation"></i> Live Complaint</strong>
+                        </label>
                     </div>
                     
                     <div class="upload-zone" id="upload-zone">
-                        <i class="fa-solid fa-cloud-arrow-up upload-icon"></i>
-                        <p>Drag & drop scanned certificate here</p>
-                        <span class="mono-text text-muted">Supports JPG, PNG, PDF</span>
+                        <i id="upload-icon-visual" class="fa-solid fa-cloud-arrow-up upload-icon"></i>
+                        <p id="upload-instruction">Drag & drop scanned certificate here</p>
                         <input type="file" id="file-input" accept="image/*,application/pdf" hidden>
                     </div>
 
-                    <!-- Hidden until upload -->
                     <div class="preview-container" id="preview-container" style="display: none;">
                         <div class="preview-overlay" id="processing-overlay">
-                            <!-- Only the spinner remains -->
                             <i class="fa-solid fa-gear fa-spin" style="font-size: 3rem;"></i>
                         </div>
-                        <img id="document-preview" src="" alt="Scanned Document">
-                        <button class="btn btn-secondary" id="reset-upload"><i class="fa-solid fa-rotate-right"></i> Scan New Document</button>
+                        <img id="document-preview" src="" alt="Evidence">
+                        <button type="button" class="btn btn-secondary" id="reset-upload"><i class="fa-solid fa-rotate-right"></i> Change Image</button>
                     </div>
                 </div>
 
-                <!-- RIGHT: OCR Extracted Form Panel -->
+                <!-- RIGHT: Dynamic Form Panel -->
                 <div class="panel form-panel border-green">
                     <div class="panel-header">
                         <h3><i class="fa-solid fa-list-check"></i> 2. Extracted Data</h3>
                         <span class="status-badge" id="ocr-status">Awaiting document...</span>
                     </div>
                     
-                    <form id="compliance-form">
-                        <div class="form-grid">
+                    <!-- CRITICAL FIX 1: Prevent native browser form submission -->
+                    <form id="compliance-form" onsubmit="return false;">
+                        <div class="input-group full-width geo-group" style="margin-bottom: 15px;">
+                            <label><i class="fa-solid fa-location-crosshairs"></i> Cryptographic Geo-Signature</label>
+                            <div class="geo-inputs" style="display: flex; gap: 10px;">
+                                <input type="text" id="latitude" class="mono-text" readonly placeholder="Fetching Lat..." style="flex: 1;">
+                                <input type="text" id="longitude" class="mono-text" readonly placeholder="Fetching Lng..." style="flex: 1;">
+                            </div>
+                        </div>
+
+                        <!-- OCR Mode Fields -->
+                        <div id="ocr-fields" class="form-grid">
                             <div class="input-group">
-                                <label>Target Mine Complex</label>
-                                <select id="parent_complex" required>
-                                    <option value="" disabled selected>Select Parent Complex...</option>
-                                    <option value="Jharia Coalfield">Jharia Coalfield</option>
-                                    <option value="Jayant Mines">Jayant Mines</option>
-                                    <option value="Raniganj Coalfield">Raniganj Coalfield</option>
-                                </select>
+                                <label>Mine ID (Required for Old Reports)</label>
+                                <input type="text" id="mine_id">
                             </div>
                             <div class="input-group">
-                                <label>Inspector ID</label>
-                                <input type="text" id="inspector_id" placeholder="e.g. DGMS-409A" required>
+                                <label>Inspector Name</label>
+                                <input type="text" id="inspector_name">
+                            </div>
+                            <div class="input-group">
+                                <label>Inspection Date</label>
+                                <input type="text" id="inspection_date">
+                            </div>
+                            <div class="input-group">
+                                <label>Total Violations</label>
+                                <input type="number" id="minor_violations">
+                            </div>
+                        </div>
+
+                        <!-- Live Complaint Fields -->
+                        <div id="complaint-fields" class="form-grid" style="display: none;">
+                            <div class="input-group">
+                                <label>Target Mine ID</label>
+                                <input type="text" id="live_mine_id" placeholder="e.g. SECL-01">
+                            </div>
+                            <div class="input-group">
+                                <label class="ocr-label">Auto Certificate ID <i class="fa-solid fa-wand-magic-sparkles"></i></label>
+                                <input type="text" id="cert_no" class="ocr-field mono-text" readonly>
                             </div>
                             
-                            <!-- OCR Extracted Fields -->
                             <div class="input-group full-width">
-                                <label class="ocr-label">Certificate Type <i class="fa-solid fa-wand-magic-sparkles"></i></label>
-                                <input type="text" id="cert_type" class="ocr-field mono-text" readonly placeholder="Auto-filled via EasyOCR">
-                            </div>
-                            <div class="input-group">
-                                <label class="ocr-label">Issue Date <i class="fa-solid fa-wand-magic-sparkles"></i></label>
-                                <input type="text" id="issue_date" class="ocr-field mono-text" readonly placeholder="YYYY-MM-DD">
-                            </div>
-                            <div class="input-group">
-                                <label class="ocr-label">Expiry Date <i class="fa-solid fa-wand-magic-sparkles"></i></label>
-                                <input type="text" id="expiry_date" class="ocr-field mono-text" readonly placeholder="YYYY-MM-DD">
-                            </div>
-                            
-                            <!-- Geo-tagging -->
-                            <div class="input-group full-width geo-group">
-                                <label><i class="fa-solid fa-location-crosshairs"></i> Cryptographic Geo-Signature</label>
-                                <div class="geo-inputs">
-                                    <input type="text" id="latitude" class="mono-text" readonly placeholder="Latitude">
-                                    <input type="text" id="longitude" class="mono-text" readonly placeholder="Longitude">
+                                <label>Identified Hazards (Select all that apply)</label>
+                                <div class="hazard-grid" style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 10px; background: #f8fafc; padding: 15px; border-radius: 8px;">
+                                    <label><input type="checkbox" name="hazards" value="Inadequate Propping" data-nrri="20" data-ncri="-15"> Inadequate Roof Propping</label>
+                                    <label><input type="checkbox" name="hazards" value="Ventilation Shortfall" data-nrri="25" data-ncri="-20"> Ventilation Shortfall</label>
+                                    <label><input type="checkbox" name="hazards" value="Water Logging" data-nrri="15" data-ncri="-10"> Severe Water Logging</label>
+                                    <label><input type="checkbox" name="hazards" value="Gas Leakage" data-nrri="35" data-ncri="-30"> Methane/Noxious Gas</label>
+                                    <label><input type="checkbox" name="hazards" value="Electrical Hazard" data-nrri="15" data-ncri="-10"> Exposed Electrical Wiring</label>
+                                    <label><input type="checkbox" name="hazards" value="Machinery Fault" data-nrri="20" data-ncri="-15"> Heavy Equipment Fault</label>
+                                    <label><input type="checkbox" name="hazards" value="Coal Dust" data-nrri="25" data-ncri="-20"> Coal Dust Accumulation</label>
+                                    <label><input type="checkbox" name="hazards" value="Fire Risk" data-nrri="30" data-ncri="-25"> Spontaneous Heating / Fire</label>
+                                    <label><input type="checkbox" name="hazards" value="Missing PPE" data-nrri="10" data-ncri="-5"> Missing Safety Gear (PPE)</label>
+                                    <label><input type="checkbox" name="hazards" value="Illegal Overtime" data-nrri="10" data-ncri="-5"> Labor Overtime Violation</label>
                                 </div>
                             </div>
                         </div>
+
+                        <div class="form-grid" style="margin-top: 15px; border-top: 1px solid #e2e8f0; padding-top: 15px;">
+                            <div class="input-group">
+                                <label>NRRI Score (Risk)</label>
+                                <input type="number" id="nrri_score" step="0.01" required>
+                            </div>
+                            <div class="input-group">
+                                <label>NCRI Score (Compliance)</label>
+                                <input type="number" id="ncri_score" step="0.01" required>
+                            </div>
+                        </div>
                         
-                        <!-- Simplified Submit Button -->
-                        <button type="submit" class="btn btn-primary" id="submit-btn" disabled>
-                            <i class="fa-solid fa-server"></i> Submit
-                        </button>
+                        <div style="display: flex; gap: 10px; margin-top: 20px;">
+                            <!-- CRITICAL FIX 2: Changed type="submit" to type="button" -->
+                            <button type="button" class="btn btn-primary" id="submit-btn" disabled style="flex: 2;">
+                                <i class="fa-solid fa-server"></i> Submit Record
+                            </button>
+                            <button type="button" class="btn btn-secondary" id="sync-btn" style="flex: 1; display: none;">
+                                <i class="fa-solid fa-rotate"></i> Sync Offline Queue
+                            </button>
+                        </div>
                     </form>
                 </div>
             </div>
         </main>
     </div>
-    
     <script src="js/form-handler.js"></script>
 </body>
 </html>

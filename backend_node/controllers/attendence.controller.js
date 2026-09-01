@@ -109,4 +109,71 @@ const workerCheckOut = async (req, res) => {
         return res.status(500).json({ message: "Internal Server Error" });
     }
 };
-module.exports = { workerCheckIn, workerCheckOut };
+
+const processUndergroundScan = async (req, res) => {
+    const { qr_token, scan_type } = req.body;
+
+    if (!qr_token || !scan_type) {
+        return res.status(400).json({ message: "QR Token and scan_type are required." });
+    }
+
+    try {
+        // 1. Identify Worker
+        const workerQuery = await pool.query("SELECT id FROM workers WHERE qr_token = $1", [qr_token]);
+        if (workerQuery.rows.length === 0) {
+            return res.status(404).json({ message: "Invalid QR Code. Worker not found." });
+        }
+        const workerId = workerQuery.rows[0].id;
+
+        // 2. Find Active Surface Shift
+        const activeShift = await pool.query(
+            "SELECT id, current_zone FROM attendance WHERE worker_id = $1 AND check_out_time IS NULL ORDER BY check_in_time DESC LIMIT 1",
+            [workerId]
+        );
+
+        if (activeShift.rows.length === 0) {
+            return res.status(403).json({ message: "Denied: Worker must check-in at the surface campus first." });
+        }
+
+        const shiftId = activeShift.rows[0].id;
+        const currentZone = activeShift.rows[0].current_zone;
+
+        // 3. Handle Underground Entry
+        if (scan_type === 'underground_in') {
+            if (currentZone !== 'surface') {
+                return res.status(403).json({ message: "Denied: Worker is already underground." });
+            }
+
+            const countResult = await pool.query(`SELECT COUNT(*) as active_count FROM attendance WHERE current_zone = 'underground'`);
+            const currentCount = parseInt(countResult.rows[0].active_count, 10);
+            const MAX_CAPACITY = parseInt(process.env.MAX_UNDERGROUND_CAPACITY || 300, 10);
+
+            if (currentCount >= MAX_CAPACITY) {
+                return res.status(403).json({ message: "DGMS Limit Reached. Cannot authorize entry.", current_count: currentCount });
+            }
+
+            await pool.query(`UPDATE attendance SET current_zone = 'underground' WHERE id = $1`, [shiftId]);
+            return res.status(200).json({ message: "Underground entry authorized.", current_count: currentCount + 1 });
+        }
+
+        // 4. Handle Underground Exit
+        if (scan_type === 'underground_out') {
+            if (currentZone !== 'underground') {
+                return res.status(403).json({ message: "Denied: Worker is not currently logged as underground." });
+            }
+
+            await pool.query(`UPDATE attendance SET current_zone = 'surface' WHERE id = $1`, [shiftId]);
+
+            const countResult = await pool.query(`SELECT COUNT(*) as active_count FROM attendance WHERE current_zone = 'underground'`);
+            return res.status(200).json({ message: "Underground exit recorded.", current_count: parseInt(countResult.rows[0].active_count, 10) });
+        }
+
+        return res.status(400).json({ message: "Invalid scan type." });
+
+    } catch (error) {
+        console.error("Underground Scan Error:", error);
+        return res.status(500).json({ message: "Internal Server Error" });
+    }
+};
+
+module.exports = { workerCheckIn, workerCheckOut, processUndergroundScan };

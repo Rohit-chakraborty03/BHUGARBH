@@ -1,4 +1,3 @@
-<!-- frontend/scanner.html -->
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -52,19 +51,31 @@
                 <div class="panel border-saffron">
                     <h3 class="panel-title"><i class="fa-solid fa-camera"></i> Scan Worker ID</h3>
                     
-                    <!-- Check-in / Check-out Toggle -->
-                    <div class="scan-mode-toggle">
+                    <!-- 4-Way Toggle for Surface and Underground -->
+                    <div class="scan-mode-toggle" style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px;">
+                        <div style="grid-column: span 2; text-align: left; font-size: 0.85rem; color: #64748b; margin-bottom: -5px; font-weight: bold;">SURFACE ATTENDANCE</div>
                         <label class="mode-label">
-                            <input type="radio" name="scan-mode" value="checkin" checked>
-                            <strong><i class="fa-solid fa-arrow-right-to-bracket"></i> Check-In (Entry)</strong>
+                            <input type="radio" name="scan-mode" value="surface_in" checked>
+                            <strong><i class="fa-solid fa-building-user"></i> Campus Entry</strong>
                         </label>
                         <label class="mode-label">
-                            <input type="radio" name="scan-mode" value="checkout">
-                            <strong><i class="fa-solid fa-arrow-right-from-bracket"></i> Check-Out (Exit)</strong>
+                            <input type="radio" name="scan-mode" value="surface_out">
+                            <strong><i class="fa-solid fa-person-walking-arrow-right"></i> Shift Over</strong>
+                        </label>
+
+                        <div style="grid-column: span 2; text-align: left; font-size: 0.85rem; color: #64748b; margin-top: 5px; margin-bottom: -5px; font-weight: bold;">HAZARD ZONE (UNDERGROUND)</div>
+                        <label class="mode-label" style="border-color: #f59e0b;">
+                            <input type="radio" name="scan-mode" value="underground_in">
+                            <strong><i class="fa-solid fa-arrow-down"></i> Portal Entry</strong>
+                        </label>
+                        <label class="mode-label" style="border-color: #f59e0b;">
+                            <input type="radio" name="scan-mode" value="underground_out">
+                            <strong><i class="fa-solid fa-arrow-up"></i> Portal Exit</strong>
                         </label>
                     </div>
 
                     <div id="reader" class="scanner-box"></div>
+                    <!-- Note: Removed the inline onclick. Using your original EventListener logic -->
                     <button id="start-scan-btn" class="btn btn-primary start-btn">
                         <i class="fa-solid fa-video"></i> Start Camera
                     </button>

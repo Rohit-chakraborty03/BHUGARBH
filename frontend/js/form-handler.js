@@ -1,118 +1,444 @@
 // frontend/js/form-handler.js
 
 document.addEventListener('DOMContentLoaded', () => {
+    // 1. UI Elements
     const uploadZone = document.getElementById('upload-zone');
     const fileInput = document.getElementById('file-input');
     const previewContainer = document.getElementById('preview-container');
     const documentPreview = document.getElementById('document-preview');
     const resetBtn = document.getElementById('reset-upload');
     const submitBtn = document.getElementById('submit-btn');
-    
+    const syncBtn = document.getElementById('sync-btn');
     const overlay = document.getElementById('processing-overlay');
     const statusBadge = document.getElementById('ocr-status');
+    const formModeRadios = document.querySelectorAll('input[name="form-mode"]');
+    const hazardCheckboxes = document.querySelectorAll('input[name="hazards"]');
+    
+    let currentImageBase64 = null; 
+    let currentUploadedUrl = null;
 
-    // Geo-location fetching on load
-    if (navigator.geolocation) {
-        navigator.geolocation.getCurrentPosition((pos) => {
-            document.getElementById('latitude').value = pos.coords.latitude.toFixed(6);
-            document.getElementById('longitude').value = pos.coords.longitude.toFixed(6);
-        }, () => {
-            // Fallback
-            document.getElementById('latitude').value = "22.8046";
-            document.getElementById('longitude').value = "86.2029";
-        });
+    // NEW: remember last known-good coordinates so switching modes doesn't lose them
+    let lastLat = null;
+    let lastLng = null;
+
+    // 2. Initialize IndexedDB for Capacitor Offline Queue
+    let db;
+    const request = indexedDB.open("BhugarbhOfflineForms", 1);
+    
+    request.onupgradeneeded = (e) => {
+        db = e.target.result;
+        if (!db.objectStoreNames.contains("pending_inspections")) {
+            db.createObjectStore("pending_inspections", { keyPath: "id", autoIncrement: true });
+        }
+    };
+    
+    request.onsuccess = (e) => {
+        db = e.target.result;
+        checkOfflineQueue();
+    };
+
+    // 3. Network Status Monitoring
+    function updateNetworkStatus() {
+        const statusEl = document.getElementById('network-status');
+        if (navigator.onLine) {
+            statusEl.innerHTML = '<i class="fa-solid fa-wifi"></i> Online';
+            statusEl.style.color = '#16a34a';
+            checkOfflineQueue();
+        } else {
+            statusEl.innerHTML = '<i class="fa-solid fa-triangle-exclamation"></i> Offline (Caching)';
+            statusEl.style.color = '#dc2626';
+        }
+    }
+    window.addEventListener('online', updateNetworkStatus);
+    window.addEventListener('offline', updateNetworkStatus);
+    updateNetworkStatus();
+
+    // 4. Geolocation Tracking (Fast Network Positioning)
+    // FIX: some browsers (notably Chrome on Windows when OS-level Location
+    // Services is off) ignore the `timeout` option below and hang past it.
+    // geoResolved + the manual setTimeout guarantee the UI unblocks after
+    // 6s no matter what the browser does, instead of sitting on
+    // "Fetching Lat..." forever.
+    let geoResolved = false;
+
+    function resolveGeoFallback() {
+        if (geoResolved) return;
+        geoResolved = true;
+        document.getElementById('latitude').value = "";
+        document.getElementById('longitude').value = "";
+        document.getElementById('latitude').placeholder = "GPS Unavailable";
+        document.getElementById('longitude').placeholder = "GPS Unavailable";
     }
 
-    // --- Drag and Drop Handlers ---
+    if (navigator.geolocation) {
+        setTimeout(resolveGeoFallback, 6000);
+
+        navigator.geolocation.getCurrentPosition(
+            (pos) => {
+                if (geoResolved) return; // fallback already fired first; ignore late success
+                geoResolved = true;
+                lastLat = pos.coords.latitude.toFixed(6);   // NEW: remember for restoring after mode-switch reset
+                lastLng = pos.coords.longitude.toFixed(6);  // NEW
+                document.getElementById('latitude').value = lastLat;
+                document.getElementById('longitude').value = lastLng;
+            }, 
+            (err) => {
+                console.warn("GPS Unavailable:", err.message);
+                resolveGeoFallback();
+            }, 
+            { 
+                enableHighAccuracy: false, 
+                timeout: 5000, 
+                maximumAge: Infinity 
+            }
+        );
+    } else {
+        resolveGeoFallback();
+    }
+
+    // 5. Mode Toggling
+    formModeRadios.forEach(radio => {
+        radio.addEventListener('change', (e) => {
+            const mode = e.target.value;
+            if (mode === 'ocr_report') {
+                document.getElementById('ocr-fields').style.display = 'grid';
+                document.getElementById('complaint-fields').style.display = 'none';
+                document.getElementById('upload-instruction').innerText = "Drag & drop scanned certificate here";
+                document.getElementById('upload-icon-visual').className = "fa-solid fa-file-lines upload-icon";
+                
+                document.getElementById('nrri_score').value = "";
+                document.getElementById('ncri_score').value = "";
+                document.getElementById('nrri_score').readOnly = false;
+                document.getElementById('ncri_score').readOnly = false;
+                document.getElementById('mine_id').required = true;
+            } else {
+                document.getElementById('ocr-fields').style.display = 'none';
+                document.getElementById('complaint-fields').style.display = 'grid';
+                document.getElementById('upload-instruction').innerText = "Click to capture physical proof (Camera/Gallery)";
+                document.getElementById('upload-icon-visual').className = "fa-solid fa-camera upload-icon";
+                
+                document.getElementById('cert_no').value = "BHUGARBH-" + Date.now();
+                document.getElementById('nrri_score').readOnly = true;
+                document.getElementById('ncri_score').readOnly = true;
+                document.getElementById('mine_id').required = false;
+                calculateHazardScores();
+            }
+            resetUploadState();
+        });
+    });
+
+    // 6. Automated Hazard Scoring (Live Complaint Mode)
+    hazardCheckboxes.forEach(cb => {
+        cb.addEventListener('change', calculateHazardScores);
+    });
+
+    function calculateHazardScores() {
+        if (document.querySelector('input[name="form-mode"]:checked').value !== 'new_complaint') return;
+        let totalNrri = 0; 
+        let totalNcri = 100; 
+        hazardCheckboxes.forEach(cb => {
+            if (cb.checked) {
+                totalNrri += parseInt(cb.dataset.nrri);
+                totalNcri += parseInt(cb.dataset.ncri);
+            }
+        });
+        document.getElementById('nrri_score').value = Math.min(totalNrri, 100);
+        document.getElementById('ncri_score').value = Math.max(totalNcri, 0);
+    }
+
+    // 7. Image Handling (Base64 for offline, Cloudinary for online)
     uploadZone.addEventListener('click', () => fileInput.click());
-    
-    uploadZone.addEventListener('dragover', (e) => {
-        e.preventDefault();
-        uploadZone.classList.add('dragover');
-    });
-    
-    uploadZone.addEventListener('dragleave', () => {
-        uploadZone.classList.remove('dragover');
-    });
-    
-    uploadZone.addEventListener('drop', (e) => {
-        e.preventDefault();
-        uploadZone.classList.remove('dragover');
-        if (e.dataTransfer.files.length > 0) {
-            handleFileUpload(e.dataTransfer.files[0]);
-        }
-    });
-
     fileInput.addEventListener('change', (e) => {
-        if (e.target.files.length > 0) {
-            handleFileUpload(e.target.files[0]);
-        }
+        if (e.target.files.length > 0) processSelectedFile(e.target.files[0]);
     });
 
-    resetBtn.addEventListener('click', () => {
-        uploadZone.style.display = 'flex';
-        previewContainer.style.display = 'none';
-        submitBtn.disabled = true;
-        document.getElementById('compliance-form').reset();
-        statusBadge.textContent = "Awaiting document...";
-        statusBadge.style.color = "inherit";
-        statusBadge.style.background = "rgba(11, 36, 71, 0.05)";
-    });
-
-    // --- Mocking the ML Pipeline (No Text) ---
-    function handleFileUpload(file) {
+    function processSelectedFile(file) {
         const reader = new FileReader();
-        reader.onload = (e) => {
-            documentPreview.src = e.target.result;
+        reader.onload = async (e) => {
+            currentImageBase64 = e.target.result; 
+            documentPreview.src = currentImageBase64;
             uploadZone.style.display = 'none';
             previewContainer.style.display = 'flex';
             
-            simulateOcrPipeline();
+            const mode = document.querySelector('input[name="form-mode"]:checked').value;
+            
+            if (mode === 'ocr_report') {
+                if (navigator.onLine) {
+                    await extractOcrData(file);
+                } else {
+                    alert("OCR processing requires an active internet connection.");
+                    resetUploadState();
+                }
+            } else {
+                overlay.style.display = 'none';
+                statusBadge.textContent = "Evidence Captured (Ready to Save)";
+                statusBadge.style.color = "var(--indiagreen)";
+                submitBtn.disabled = false;
+            }
         };
         reader.readAsDataURL(file);
     }
 
-    function simulateOcrPipeline() {
+    async function extractOcrData(file) {
         overlay.style.display = 'flex';
-        statusBadge.textContent = "Processing...";
+        statusBadge.textContent = "Extracting OCR Data...";
         
-        // Simply wait 3 seconds showing the spinner, then fill the data
-        setTimeout(() => {
+        const formData = new FormData();
+        formData.append("document", file);
+
+        try {
+            const response = await fetch("http://localhost:3000/api/inspections/upload", {
+                method: "POST",
+                body: formData
+            });
+            const data = await response.json();
+
+            if (response.ok) {
+                currentUploadedUrl = data.document_url; 
+                overlay.style.display = 'none';
+                statusBadge.textContent = "Data Extracted";
+                statusBadge.style.color = "var(--indiagreen)";
+                submitBtn.disabled = false;
+
+                if (data.extracted_data) {
+                    document.getElementById('mine_id').value = data.extracted_data.mine_id || "";
+                    document.getElementById('inspector_name').value = data.extracted_data.inspector_name || "";
+                    document.getElementById('inspection_date').value = data.extracted_data.inspection_date || "";
+                    document.getElementById('minor_violations').value = data.extracted_data.minor_violations || 0;
+                }
+            } else {
+                throw new Error("Upload Failed");
+            }
+        } catch (error) {
             overlay.style.display = 'none';
-            fillExtractedData();
-        }, 3000);
+            statusBadge.textContent = "Server unreachable.";
+            statusBadge.style.color = "red";
+        }
     }
 
-    function fillExtractedData() {
-        // Mock data parsed from the EasyOCR string
-        document.getElementById('cert_type').value = "VENTILATION_COMPLIANCE_CERT";
-        document.getElementById('issue_date').value = "2026-08-15";
-        document.getElementById('expiry_date').value = "2027-08-15";
+    resetBtn.addEventListener('click', resetUploadState);
+
+    function resetUploadState() {
+        uploadZone.style.display = 'flex';
+        previewContainer.style.display = 'none';
+        submitBtn.disabled = true;
+        document.getElementById('compliance-form').reset();
+
+        // NEW: form.reset() above wipes the geo inputs back to blank since
+        // their value was set via JS, not an HTML `value` attribute. Restore
+        // whatever we already fetched instead of leaving them stuck on the
+        // "Fetching..." placeholder with no request actually running.
+        if (lastLat !== null && lastLng !== null) {
+            document.getElementById('latitude').value = lastLat;
+            document.getElementById('longitude').value = lastLng;
+        } else if (geoResolved) {
+            document.getElementById('latitude').placeholder = "GPS Unavailable";
+            document.getElementById('longitude').placeholder = "GPS Unavailable";
+        }
         
-        statusBadge.textContent = "Extraction Successful";
-        statusBadge.style.color = "var(--indiagreen)";
-        statusBadge.style.background = "rgba(19, 136, 8, 0.1)";
+        if (document.querySelector('input[name="form-mode"]:checked').value === 'new_complaint') {
+            document.getElementById('cert_no').value = "BHUGARBH-" + Date.now();
+        }
         
-        submitBtn.disabled = false;
+        currentImageBase64 = null;
+        currentUploadedUrl = null;
+        statusBadge.textContent = "Awaiting document...";
+        statusBadge.style.color = "inherit";
     }
 
-    // Handle form submission visually
-    document.getElementById('compliance-form').addEventListener('submit', (e) => {
+    // 8. Form Submission (Routing to IndexedDB or PostgreSQL)
+    submitBtn.addEventListener('click', async (e) => {
         e.preventDefault();
-        const btnOriginalText = submitBtn.innerHTML;
+
+        // Manual validation check since we bypassed the native form submit
+        const form = document.getElementById('compliance-form');
+        if (!form.checkValidity()) {
+            form.reportValidity();
+            return;
+        }
+
+        submitBtn.innerHTML = '<i class="fa-solid fa-circle-notch fa-spin"></i> Processing...';
         
-        // Updated text here as well
-        submitBtn.innerHTML = '<i class="fa-solid fa-circle-notch fa-spin"></i> Submitting...';
+        const mode = document.querySelector('input[name="form-mode"]:checked').value;
+        const mineId = mode === 'ocr_report' ? document.getElementById('mine_id').value : document.getElementById('live_mine_id').value;
         
-        setTimeout(() => {
-            submitBtn.innerHTML = '<i class="fa-solid fa-check"></i> Submitted Successfully';
-            submitBtn.style.backgroundColor = 'var(--indiagreen)';
+        let ocrDataPayload = {};
+        if (mode === 'ocr_report') {
+            ocrDataPayload = {
+                type: "Historical Report",
+                inspector_name: document.getElementById('inspector_name').value,
+                inspection_date: document.getElementById('inspection_date').value,
+                minor_violations: document.getElementById('minor_violations').value
+            };
+        } else {
+            const selectedHazards = Array.from(document.querySelectorAll('input[name="hazards"]:checked')).map(cb => cb.value);
+            ocrDataPayload = {
+                type: "Live Complaint",
+                certificate_no: document.getElementById('cert_no').value,
+                hazards: selectedHazards
+            };
+            
+            // Upload Live Complaint image ONLY on submit
+            if (navigator.onLine && fileInput.files.length > 0 && !currentUploadedUrl) {
+                const formData = new FormData();
+                formData.append("document", fileInput.files[0]);
+                try {
+                    const uploadRes = await fetch("http://localhost:3000/api/inspections/upload", {
+                        method: "POST",
+                        body: formData
+                    });
+                    const uploadData = await uploadRes.json();
+                    
+                    if (uploadRes.ok) {
+                        currentUploadedUrl = uploadData.document_url;
+                    } else if (uploadData.python_error) {
+                        console.warn("Python OCR skipped for hazard photo.");
+                        currentUploadedUrl = uploadData.document_url || null;
+                    }
+                } catch (err) {
+                    console.log("Image upload failed during submit, switching to offline cache.");
+                }
+            }
+        }
+
+        // Strictly filter out NaN values to prevent PostgreSQL crashes
+        let latVal = parseFloat(document.getElementById('latitude').value);
+        let lngVal = parseFloat(document.getElementById('longitude').value);
+
+        const payload = {
+            mine_id: mineId || "UNKNOWN",
+            latitude: isNaN(latVal) ? null : latVal,
+            longitude: isNaN(lngVal) ? null : lngVal,
+            nrri_score: parseFloat(document.getElementById('nrri_score').value) || 0,
+            ncri_score: parseFloat(document.getElementById('ncri_score').value) || 0,
+            document_url: currentUploadedUrl || null, 
+            image_base64: currentImageBase64 || null, 
+            ocr_data: ocrDataPayload,
+            offline_created_at: new Date().toISOString()
+        };
+
+        if (navigator.onLine) {
+            await submitToPostgres(payload);
+        } else {
+            saveToIndexedDB(payload);
+        }
+    });
+
+    async function submitToPostgres(payload) {
+        try {
+            const response = await fetch("http://localhost:3000/api/inspections/submit", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify(payload)
+            });
+
+            if (response.ok) {
+                submitBtn.innerHTML = '<i class="fa-solid fa-check"></i> Synced to Database';
+                submitBtn.style.backgroundColor = 'var(--indiagreen)';
+                setTimeout(() => {
+                    submitBtn.innerHTML = '<i class="fa-solid fa-server"></i> Submit Record';
+                    submitBtn.style.backgroundColor = 'var(--navy)';
+                    resetUploadState();
+                }, 2000);
+            } else {
+                const errorData = await response.json();
+                console.error("DB REJECTED PAYLOAD:", errorData);
+                alert("Database Error: " + (errorData.details || errorData.message));
+                throw new Error("DB Save Failed");
+            }
+        } catch (error) {
+            console.log("Saving to offline queue due to network/DB error.");
+            saveToIndexedDB(payload);
+        }
+    }
+
+    // 9. Offline Storage & Background Sync
+    function saveToIndexedDB(payload) {
+        const tx = db.transaction("pending_inspections", "readwrite");
+        const store = tx.objectStore("pending_inspections");
+        store.add(payload);
+
+        tx.oncomplete = () => {
+            submitBtn.innerHTML = '<i class="fa-solid fa-box-archive"></i> Saved Offline';
+            submitBtn.style.backgroundColor = '#d97706';
+            checkOfflineQueue();
             
             setTimeout(() => {
-                submitBtn.innerHTML = btnOriginalText;
+                submitBtn.innerHTML = '<i class="fa-solid fa-server"></i> Submit Record';
                 submitBtn.style.backgroundColor = 'var(--navy)';
-                resetBtn.click();
-            }, 2500);
-        }, 1500);
+                resetUploadState();
+            }, 2000);
+        };
+    }
+
+    function checkOfflineQueue() {
+        if (!db) return;
+        const tx = db.transaction("pending_inspections", "readonly");
+        const store = tx.objectStore("pending_inspections");
+        const countRequest = store.count();
+        
+        countRequest.onsuccess = () => {
+            if (countRequest.result > 0) {
+                syncBtn.style.display = 'block';
+                syncBtn.innerHTML = `<i class="fa-solid fa-rotate"></i> Sync ${countRequest.result} Offline Reports`;
+            } else {
+                syncBtn.style.display = 'none';
+            }
+        };
+    }
+
+    syncBtn.addEventListener('click', async () => {
+        if (!navigator.onLine) {
+            alert("Internet required to sync offline records.");
+            return;
+        }
+
+        syncBtn.innerHTML = '<i class="fa-solid fa-circle-notch fa-spin"></i> Syncing...';
+        
+        const tx = db.transaction("pending_inspections", "readwrite");
+        const store = tx.objectStore("pending_inspections");
+        const getAllRequest = store.getAll();
+
+        getAllRequest.onsuccess = async () => {
+            const records = getAllRequest.result;
+            for (const record of records) {
+                
+                if (!record.document_url && record.image_base64) {
+                    try {
+                        const blob = await (await fetch(record.image_base64)).blob();
+                        const formData = new FormData();
+                        formData.append("document", blob, "offline_capture.jpg");
+                        
+                        const uploadRes = await fetch("http://localhost:3000/api/inspections/upload", {
+                            method: "POST",
+                            body: formData
+                        });
+                        const uploadData = await uploadRes.json();
+                        if (uploadRes.ok) record.document_url = uploadData.document_url;
+                    } catch (err) {
+                        continue; 
+                    }
+                }
+
+                delete record.image_base64; 
+
+                try {
+                    const response = await fetch("http://localhost:3000/api/inspections/submit", {
+                        method: "POST",
+                        headers: { "Content-Type": "application/json" },
+                        body: JSON.stringify(record)
+                    });
+
+                    if (response.ok) {
+                        db.transaction("pending_inspections", "readwrite")
+                          .objectStore("pending_inspections")
+                          .delete(record.id);
+                    }
+                } catch (err) {
+                    console.error("Failed to sync record", err);
+                }
+            }
+            checkOfflineQueue();
+        };
     });
 });

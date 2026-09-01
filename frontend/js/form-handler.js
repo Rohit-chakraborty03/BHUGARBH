@@ -16,10 +16,13 @@ document.addEventListener('DOMContentLoaded', () => {
     
     let currentImageBase64 = null; 
     let currentUploadedUrl = null;
-
-    // NEW: remember last known-good coordinates so switching modes doesn't lose them
+    let watermarkedBlob = null; // NEW: holds the watermarked image for Live Complaint uploads
+    let geoMismatchFlag = null; // NEW
+    // remember last known-good coordinates so switching modes doesn't lose them
     let lastLat = null;
     let lastLng = null;
+    let lastGpsAccuracy = null;   // NEW
+    let lastGpsTimestamp = null;  // NEW
 
     // 2. Initialize IndexedDB for Capacitor Offline Queue
     let db;
@@ -54,11 +57,6 @@ document.addEventListener('DOMContentLoaded', () => {
     updateNetworkStatus();
 
     // 4. Geolocation Tracking (Fast Network Positioning)
-    // FIX: some browsers (notably Chrome on Windows when OS-level Location
-    // Services is off) ignore the `timeout` option below and hang past it.
-    // geoResolved + the manual setTimeout guarantee the UI unblocks after
-    // 6s no matter what the browser does, instead of sitting on
-    // "Fetching Lat..." forever.
     let geoResolved = false;
 
     function resolveGeoFallback() {
@@ -75,10 +73,12 @@ document.addEventListener('DOMContentLoaded', () => {
 
         navigator.geolocation.getCurrentPosition(
             (pos) => {
-                if (geoResolved) return; // fallback already fired first; ignore late success
+                if (geoResolved) return;
                 geoResolved = true;
-                lastLat = pos.coords.latitude.toFixed(6);   // NEW: remember for restoring after mode-switch reset
-                lastLng = pos.coords.longitude.toFixed(6);  // NEW
+                lastLat = pos.coords.latitude.toFixed(6);
+                lastLng = pos.coords.longitude.toFixed(6);
+                lastGpsAccuracy = pos.coords.accuracy;                    // NEW
+                lastGpsTimestamp = new Date(pos.timestamp).toISOString(); // NEW
                 document.getElementById('latitude').value = lastLat;
                 document.getElementById('longitude').value = lastLng;
             }, 
@@ -111,10 +111,12 @@ document.addEventListener('DOMContentLoaded', () => {
                 document.getElementById('nrri_score').readOnly = false;
                 document.getElementById('ncri_score').readOnly = false;
                 document.getElementById('mine_id').required = true;
+
+                fileInput.removeAttribute('capture'); // NEW: scanned reports may come from gallery/file picker
             } else {
                 document.getElementById('ocr-fields').style.display = 'none';
                 document.getElementById('complaint-fields').style.display = 'grid';
-                document.getElementById('upload-instruction').innerText = "Click to capture physical proof (Camera/Gallery)";
+                document.getElementById('upload-instruction').innerText = "Tap to open camera (live capture only)";
                 document.getElementById('upload-icon-visual').className = "fa-solid fa-camera upload-icon";
                 
                 document.getElementById('cert_no').value = "BHUGARBH-" + Date.now();
@@ -122,6 +124,8 @@ document.addEventListener('DOMContentLoaded', () => {
                 document.getElementById('ncri_score').readOnly = true;
                 document.getElementById('mine_id').required = false;
                 calculateHazardScores();
+
+                fileInput.setAttribute('capture', 'environment'); // NEW: forces live camera on supporting devices; on desktops without a camera, browsers fall back to the normal file picker
             }
             resetUploadState();
         });
@@ -146,6 +150,65 @@ document.addEventListener('DOMContentLoaded', () => {
         document.getElementById('ncri_score').value = Math.max(totalNcri, 0);
     }
 
+    // NEW: draws a high-contrast watermark bar (lat/lng/accuracy/timestamp)
+    // onto the captured photo before it's uploaded. Solid black background
+    // behind white monospace text keeps this region reliably readable by
+    // the existing OpenCV threshold + EasyOCR pipeline regardless of what
+    // the photo behind it looks like.
+    function applyWatermarkToImage(file, latStr, lngStr, accuracy) {
+        return new Promise((resolve, reject) => {
+            const img = new Image();
+            const objectUrl = URL.createObjectURL(file);
+
+            img.onload = () => {
+                const canvas = document.createElement('canvas');
+                canvas.width = img.width;
+                canvas.height = img.height;
+                const ctx = canvas.getContext('2d');
+                ctx.drawImage(img, 0, 0);
+
+                const barHeight = Math.max(60, Math.round(canvas.height * 0.09));
+                const fontSize = Math.round(barHeight * 0.30);
+                const padding = Math.round(barHeight * 0.15);
+
+                ctx.fillStyle = "#000000";
+                ctx.fillRect(0, canvas.height - barHeight, canvas.width, barHeight);
+
+                ctx.fillStyle = "#FFFFFF";
+                ctx.font = `${fontSize}px monospace`;
+                ctx.textBaseline = "top";
+
+                const latText = `LAT: ${latStr || "N/A"}`;
+                const lngText = `LNG: ${lngStr || "N/A"}`;
+                const accText = `ACC: ${accuracy != null ? Math.round(accuracy) + "m" : "N/A"}`;
+                const timeText = `TIME: ${new Date().toISOString()}`;
+
+                const col1X = padding;
+                const col2X = canvas.width * 0.52;
+                const row1Y = canvas.height - barHeight + padding;
+                const row2Y = row1Y + fontSize + 6;
+
+                ctx.fillText(latText, col1X, row1Y);
+                ctx.fillText(lngText, col1X, row2Y);
+                ctx.fillText(accText, col2X, row1Y);
+                ctx.fillText(timeText, col2X, row2Y);
+
+                URL.revokeObjectURL(objectUrl);
+
+                canvas.toBlob((blob) => {
+                    if (blob) {
+                        resolve({ blob, dataUrl: canvas.toDataURL("image/jpeg", 0.92) });
+                    } else {
+                        reject(new Error("Canvas toBlob failed"));
+                    }
+                }, "image/jpeg", 0.92);
+            };
+
+            img.onerror = () => reject(new Error("Failed to load image for watermarking"));
+            img.src = objectUrl;
+        });
+    }
+
     // 7. Image Handling (Base64 for offline, Cloudinary for online)
     uploadZone.addEventListener('click', () => fileInput.click());
     fileInput.addEventListener('change', (e) => {
@@ -153,30 +216,55 @@ document.addEventListener('DOMContentLoaded', () => {
     });
 
     function processSelectedFile(file) {
-        const reader = new FileReader();
-        reader.onload = async (e) => {
-            currentImageBase64 = e.target.result; 
-            documentPreview.src = currentImageBase64;
-            uploadZone.style.display = 'none';
-            previewContainer.style.display = 'flex';
-            
-            const mode = document.querySelector('input[name="form-mode"]:checked').value;
-            
-            if (mode === 'ocr_report') {
+        const mode = document.querySelector('input[name="form-mode"]:checked').value;
+
+        if (mode === 'ocr_report') {
+            // Old Paper Report flow — unchanged
+            const reader = new FileReader();
+            reader.onload = async (e) => {
+                currentImageBase64 = e.target.result;
+                documentPreview.src = currentImageBase64;
+                uploadZone.style.display = 'none';
+                previewContainer.style.display = 'flex';
+
                 if (navigator.onLine) {
                     await extractOcrData(file);
                 } else {
                     alert("OCR processing requires an active internet connection.");
                     resetUploadState();
                 }
-            } else {
+            };
+            reader.readAsDataURL(file);
+            return;
+        }
+
+        // Live Complaint flow — watermark before anything else
+        uploadZone.style.display = 'none';
+        previewContainer.style.display = 'flex';
+        overlay.style.display = 'flex';
+        statusBadge.textContent = "Stamping geo-watermark...";
+
+        const latStr = document.getElementById('latitude').value || null;
+        const lngStr = document.getElementById('longitude').value || null;
+
+        applyWatermarkToImage(file, latStr, lngStr, lastGpsAccuracy)
+            .then(({ blob, dataUrl }) => {
+                watermarkedBlob = blob;
+                currentImageBase64 = dataUrl; // so offline queue also stores the watermarked version
+                documentPreview.src = dataUrl;
+
                 overlay.style.display = 'none';
                 statusBadge.textContent = "Evidence Captured (Ready to Save)";
                 statusBadge.style.color = "var(--indiagreen)";
                 submitBtn.disabled = false;
-            }
-        };
-        reader.readAsDataURL(file);
+            })
+            .catch((err) => {
+                console.error("Watermarking failed:", err);
+                overlay.style.display = 'none';
+                statusBadge.textContent = "Failed to process image.";
+                statusBadge.style.color = "red";
+                resetUploadState();
+            });
     }
 
     async function extractOcrData(file) {
@@ -185,6 +273,7 @@ document.addEventListener('DOMContentLoaded', () => {
         
         const formData = new FormData();
         formData.append("document", file);
+        formData.append("mode", "ocr_report");
 
         try {
             const response = await fetch("http://localhost:3000/api/inspections/upload", {
@@ -224,10 +313,6 @@ document.addEventListener('DOMContentLoaded', () => {
         submitBtn.disabled = true;
         document.getElementById('compliance-form').reset();
 
-        // NEW: form.reset() above wipes the geo inputs back to blank since
-        // their value was set via JS, not an HTML `value` attribute. Restore
-        // whatever we already fetched instead of leaving them stuck on the
-        // "Fetching..." placeholder with no request actually running.
         if (lastLat !== null && lastLng !== null) {
             document.getElementById('latitude').value = lastLat;
             document.getElementById('longitude').value = lastLng;
@@ -242,6 +327,8 @@ document.addEventListener('DOMContentLoaded', () => {
         
         currentImageBase64 = null;
         currentUploadedUrl = null;
+        watermarkedBlob = null; // NEW
+        geoMismatchFlag = null; // NEW
         statusBadge.textContent = "Awaiting document...";
         statusBadge.style.color = "inherit";
     }
@@ -250,7 +337,6 @@ document.addEventListener('DOMContentLoaded', () => {
     submitBtn.addEventListener('click', async (e) => {
         e.preventDefault();
 
-        // Manual validation check since we bypassed the native form submit
         const form = document.getElementById('compliance-form');
         if (!form.checkValidity()) {
             form.reportValidity();
@@ -278,10 +364,15 @@ document.addEventListener('DOMContentLoaded', () => {
                 hazards: selectedHazards
             };
             
-            // Upload Live Complaint image ONLY on submit
-            if (navigator.onLine && fileInput.files.length > 0 && !currentUploadedUrl) {
+            // Upload Live Complaint image ONLY on submit — now uploads the
+            // watermarked blob instead of the raw camera file, if available
+            if (navigator.onLine && (watermarkedBlob || fileInput.files.length > 0) && !currentUploadedUrl) {
                 const formData = new FormData();
-                formData.append("document", fileInput.files[0]);
+                const uploadPayload = watermarkedBlob || fileInput.files[0]; // NEW: prefer watermarked version
+                formData.append("document", uploadPayload, "live_complaint_evidence.jpg");
+                formData.append("mode", "new_complaint"); // NEW
+                formData.append("latitude", document.getElementById('latitude').value || ""); // NEW
+                formData.append("longitude", document.getElementById('longitude').value || ""); // NEW
                 try {
                     const uploadRes = await fetch("http://localhost:3000/api/inspections/upload", {
                         method: "POST",
@@ -291,6 +382,7 @@ document.addEventListener('DOMContentLoaded', () => {
                     
                     if (uploadRes.ok) {
                         currentUploadedUrl = uploadData.document_url;
+                        geoMismatchFlag = uploadData.geo_mismatch; // NEW
                     } else if (uploadData.python_error) {
                         console.warn("Python OCR skipped for hazard photo.");
                         currentUploadedUrl = uploadData.document_url || null;
@@ -301,7 +393,6 @@ document.addEventListener('DOMContentLoaded', () => {
             }
         }
 
-        // Strictly filter out NaN values to prevent PostgreSQL crashes
         let latVal = parseFloat(document.getElementById('latitude').value);
         let lngVal = parseFloat(document.getElementById('longitude').value);
 
@@ -309,6 +400,9 @@ document.addEventListener('DOMContentLoaded', () => {
             mine_id: mineId || "UNKNOWN",
             latitude: isNaN(latVal) ? null : latVal,
             longitude: isNaN(lngVal) ? null : lngVal,
+            gps_accuracy: lastGpsAccuracy != null ? lastGpsAccuracy : null,     // NEW
+            gps_timestamp: lastGpsTimestamp || null,                            // NEW
+            geo_mismatch: geoMismatchFlag, // NEW
             nrri_score: parseFloat(document.getElementById('nrri_score').value) || 0,
             ncri_score: parseFloat(document.getElementById('ncri_score').value) || 0,
             document_url: currentUploadedUrl || null, 

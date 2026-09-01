@@ -6,6 +6,9 @@ const submitInspection = async (req, res) => {
         inspector_id, 
         latitude,       
         longitude,      
+        gps_accuracy,       // NEW
+        gps_timestamp,      // NEW
+        geo_mismatch,       // NEW
         nrri_score, 
         ncri_score, 
         ocr_data, 
@@ -49,7 +52,7 @@ const submitInspection = async (req, res) => {
             if (pyResponse.ok) {
                 const pyData = await pyResponse.json();
                 omsrScore = pyData.calculated_omsr;
-                riskLabel = pyData.risk_category; // CHANGED: was `Score_${pyData.adjusted_risk_score}`
+                riskLabel = pyData.risk_category;
             } else {
                 omsrScore = Math.min((parseFloat(ncri_score) / (parseFloat(nrri_score) + 1)) * 45, 100.0);
             }
@@ -62,8 +65,8 @@ const submitInspection = async (req, res) => {
 
         const insertQuery = `
             INSERT INTO inspections 
-            (mine_id, inspector_id, latitude, longitude, nrri_score, ncri_score, omsr_score, risk_label, ocr_data, document_url, offline_created_at) 
-            VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11) 
+            (mine_id, inspector_id, latitude, longitude, gps_accuracy, gps_timestamp, geo_mismatch, nrri_score, ncri_score, omsr_score, risk_label, ocr_data, document_url, offline_created_at) 
+            VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14) 
             RETURNING *;
         `;
 
@@ -72,6 +75,9 @@ const submitInspection = async (req, res) => {
             inspector_id || null,
             latitude || null,      
             longitude || null,     
+            gps_accuracy || null,          // NEW
+            gps_timestamp || null,         // NEW
+            geo_mismatch === undefined ? null : geo_mismatch,  // NEW
             nrri_score,
             ncri_score,
             omsrScore,

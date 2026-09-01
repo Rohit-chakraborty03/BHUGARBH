@@ -9,11 +9,81 @@ from ocr_pipeline.text_extractor import extract_text_from_image
 from ocr_pipeline.data_parser import parse_extracted_text
 from risk_engine.risk_evaluator import get_risk_label
 
+def haversine_meters(lat1, lon1, lat2, lon2):
+    R = 6371000
+    phi1, phi2 = math.radians(lat1), math.radians(lat2)
+    dphi = math.radians(lat2 - lat1)
+    dlambda = math.radians(lon2 - lon1)
+    a = math.sin(dphi/2)**2 + math.cos(phi1)*math.cos(phi2)*math.sin(dlambda/2)**2
+    return 2 * R * math.asin(math.sqrt(a))
+
+import re
+import math
+from PIL import Image
+
 app = Flask(__name__)
 
 MODEL_PATH = "ml_models/random_forest_model.pkl"
 with open(MODEL_PATH, 'rb') as file:
     model = pickle.load(file)
+
+@app.route('/verify-geo-watermark', methods=['POST'])
+def verify_geo_watermark():
+    try:
+        if 'document' not in request.files:
+            return jsonify({"status": "error", "message": "No document uploaded"}), 400
+
+        claimed_lat = request.form.get('latitude')
+        claimed_lng = request.form.get('longitude')
+
+        if not claimed_lat or not claimed_lng:
+            return jsonify({"status": "success", "geo_mismatch": None, "reason": "no_claimed_coords"})
+
+        claimed_lat = float(claimed_lat)
+        claimed_lng = float(claimed_lng)
+
+        file = request.files['document']
+        temp_dir = tempfile.gettempdir()
+        raw_path = os.path.join(temp_dir, f"geo_{file.filename}")
+        file.save(raw_path)
+
+        # Crop just the watermark strip — bottom ~9% of the image, matching
+        # the bar drawn client-side in form-handler.js's applyWatermarkToImage
+        img = Image.open(raw_path)
+        width, height = img.size
+        bar_height = max(60, round(height * 0.09))
+        cropped = img.crop((0, height - bar_height, width, height))
+
+        cropped_path = os.path.join(temp_dir, f"geo_crop_{file.filename}")
+        cropped.save(cropped_path)
+
+        cleaned_path = clean_image_for_ocr(cropped_path, output_dir=temp_dir + os.sep)
+        extracted_text = extract_text_from_image(cleaned_path)
+
+        lat_match = re.search(r"LAT[:\s]*(-?\d+\.\d+)", extracted_text)
+        lng_match = re.search(r"LNG[:\s]*(-?\d+\.\d+)", extracted_text)
+
+        for p in [raw_path, cropped_path, cleaned_path]:
+            if os.path.exists(p):
+                os.remove(p)
+
+        if not lat_match or not lng_match:
+            return jsonify({"status": "success", "geo_mismatch": True, "reason": "watermark_unreadable"})
+
+        ocr_lat = float(lat_match.group(1))
+        ocr_lng = float(lng_match.group(1))
+        distance_m = haversine_meters(claimed_lat, claimed_lng, ocr_lat, ocr_lng)
+        MISMATCH_THRESHOLD_METERS = 500  # allows for OCR digit misreads
+
+        return jsonify({
+            "status": "success",
+            "geo_mismatch": distance_m > MISMATCH_THRESHOLD_METERS,
+            "distance_meters": round(distance_m, 1),
+            "ocr_extracted": {"lat": ocr_lat, "lng": ocr_lng}
+        })
+
+    except Exception as e:
+        return jsonify({"status": "error", "message": str(e)}), 500
 
 @app.route('/predict-risk', methods=['POST'])
 def predict_risk():

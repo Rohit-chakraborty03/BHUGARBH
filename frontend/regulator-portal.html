@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Regulator Portal | Bhugarbh</title>
+    <link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Space+Grotesk:wght@500;600;700&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="css/main.css">
+    <link rel="stylesheet" href="css/dashboard.css">
+    <link rel="stylesheet" href="css/forms.css">
+    <link rel="stylesheet" href="css/resolution.css">
+</head>
+<body>
+    <div class="gov-strip">
+        <div class="gov-strip-content">
+            <span>SIH26024 &middot; Team Tangent &middot; Bhugarbh</span>
+            <span class="mono-text">Ministry of Coal, GoI</span>
+        </div>
+    </div>
+    <div class="tricolor-bar">
+        <div class="saffron"></div><div class="white"></div><div class="green"></div>
+    </div>
+
+    <div class="dashboard-layout">
+        <!-- Sidebar placeholder (Add yours later) -->
+        <aside class="sidebar"></aside>
+        
+        <main class="main-content">
+            <header class="top-nav">
+                <div class="header-titles">
+                    <h1>Regulator Approval</h1>
+                    <p class="subtitle">Verify Fixes & Recalculate Risk Scores</p>
+                </div>
+            </header>
+            
+            <div class="ticket-layout">
+                <!-- Left Column: Pending Tickets -->
+                <div class="ticket-list" id="pending-tickets-list">
+                    <div class="ticket-list-header">
+                        <h3><i class="fa-solid fa-clipboard-check"></i> Pending Verification</h3>
+                    </div>
+                    <!-- Tickets injected by JS -->
+                </div>
+
+                <!-- Right Column: Verification View -->
+                <div class="action-panel" id="verify-panel" style="display: none; border-top: 4px solid var(--indiagreen);">
+                    <div style="display: flex; justify-content: space-between; margin-bottom: 20px;">
+                        <h3 style="color: var(--navy);"><i class="fa-solid fa-magnifying-glass-chart"></i> Review Evidence</h3>
+                        <span class="status-badge" style="background: #fef3c7; color: #92400e; border: 1px solid #fcd34d;">Pending</span>
+                    </div>
+
+                    <div style="background: #f8fafc; padding: 15px; border-radius: 6px; border: 1px solid rgba(11, 36, 71, 0.1); margin-bottom: 20px;">
+                        <p class="mono-text" id="r-ticket-id" style="font-size: 12px; margin-bottom: 5px; color: var(--navy-light);"></p>
+                        <h4 id="r-hazard-title" style="color: #dc2626; margin: 0; font-size: 16px;"></h4>
+                    </div>
+
+                    <div class="input-group" style="margin-bottom: 15px;">
+                        <label>Contractor Comment</label>
+                        <div id="r-comment" style="padding: 12px; background: var(--white); border: 1px dashed rgba(11,36,71,0.2); border-radius: 4px; font-size: 13px; color: var(--navy);"></div>
+                    </div>
+                    
+                    <label>Photographic Evidence</label>
+                    <div class="proof-image-box">
+                        <img id="r-proof-img" src="" alt="Contractor Proof">
+                    </div>
+                    
+                    <div style="display: flex; gap: 15px; margin-top: 20px;">
+                        <button class="btn btn-primary" id="btn-approve" style="background: var(--indiagreen); flex: 1;"><i class="fa-solid fa-check-double"></i> Approve Fix</button>
+                        <button class="btn btn-secondary" id="btn-reject" style="color: #dc2626; border-color: #fca5a5; background: #fef2f2; flex: 1;"><i class="fa-solid fa-xmark"></i> Reject</button>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+    <script src="js/regulator.js"></script>
+</body>
+</html>

@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Contractor Portal | Bhugarbh</title>
+    <link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Space+Grotesk:wght@500;600;700&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="css/main.css">
+    <link rel="stylesheet" href="css/dashboard.css">
+    <link rel="stylesheet" href="css/forms.css">
+    <link rel="stylesheet" href="css/resolution.css">
+</head>
+<body>
+    <div class="gov-strip">
+        <div class="gov-strip-content">
+            <span>SIH26024 &middot; Team Tangent &middot; Bhugarbh</span>
+            <span class="mono-text">Ministry of Coal, GoI</span>
+        </div>
+    </div>
+    <div class="tricolor-bar">
+        <div class="saffron"></div><div class="white"></div><div class="green"></div>
+    </div>
+
+    <div class="dashboard-layout">
+        <!-- Sidebar placeholder (Add yours later) -->
+        <aside class="sidebar"></aside>
+        
+        <main class="main-content">
+            <header class="top-nav">
+                <div class="header-titles">
+                    <h1>Contractor Portal</h1>
+                    <p class="subtitle">Submit Hazard Resolutions & Proof</p>
+                </div>
+            </header>
+            
+            <div class="ticket-layout">
+                <!-- Left Column: Open Tickets -->
+                <div class="ticket-list" id="open-tickets-list">
+                    <div class="ticket-list-header">
+                        <h3><i class="fa-solid fa-inbox"></i> Open Hazards</h3>
+                    </div>
+                    <!-- Tickets injected by JS -->
+                </div>
+
+                <!-- Right Column: Fix Form -->
+                <div class="action-panel" id="fix-form-panel" style="display: none; border-top: 4px solid var(--saffron);">
+                    <div style="display: flex; justify-content: space-between; margin-bottom: 20px;">
+                        <h3 style="color: var(--navy);"><i class="fa-solid fa-wrench"></i> Submit Resolution</h3>
+                        <span class="status-badge" style="background: #fee2e2; color: #991b1b; border: 1px solid #fca5a5;">Action Required</span>
+                    </div>
+
+                    <div style="background: #f8fafc; padding: 15px; border-radius: 6px; border: 1px solid rgba(11, 36, 71, 0.1); margin-bottom: 20px;">
+                        <p class="mono-text" id="c-ticket-id" style="font-size: 12px; margin-bottom: 5px; color: var(--navy-light);">BHUGARBH-XXX</p>
+                        <h4 id="c-hazard-title" style="color: #dc2626; margin: 0; font-size: 16px;">Select a ticket...</h4>
+                    </div>
+
+                    <div class="input-group" style="margin-bottom: 15px;">
+                        <label>Corrective Action Taken</label>
+                        <textarea id="contractor-comment" rows="4" placeholder="Detail the fix applied..." style="width: 100%;"></textarea>
+                    </div>
+                    <div class="input-group" style="margin-bottom: 25px;">
+                        <label>Upload Photographic Evidence</label>
+                        <input type="file" id="contractor-proof" accept="image/*" style="width: 100%;">
+                    </div>
+                    
+                    <button class="btn btn-primary" id="btn-submit-fix"><i class="fa-solid fa-cloud-arrow-up"></i> Submit for Verification</button>
+                </div>
+            </div>
+        </main>
+    </div>
+    <script src="js/contractor.js"></script>
+</body>
+</html>

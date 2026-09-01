@@ -19,7 +19,7 @@ const attendanceRoutes = require("../backend_node/routes/attendence.routes");
 const inspectionRoutes = require("../backend_node/routes/inspection.routes");
 const authRoutes = require("../backend_node/routes/auth.routes");
 const dashboardRoutes = require("../backend_node/routes/dashboard.routes");
-
+const ticketRoutes = require("./routes/tickets.routes");
 
 
 app.get('/health', (req, res) => {
@@ -37,6 +37,7 @@ app.use("/api/attendance",attendanceRoutes);
 app.use("/api/inspections",inspectionRoutes);
 app.use("/api/auth",authRoutes);
 app.use("/api/dashboard", dashboardRoutes);
+app.use("/api/tickets", ticketRoutes);
 
 const PORT = process.env.PORT;
 app.listen(PORT, () => {

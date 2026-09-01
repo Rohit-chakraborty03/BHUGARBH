@@ -294,6 +294,10 @@ document.addEventListener('DOMContentLoaded', () => {
                     document.getElementById('inspector_name').value = data.extracted_data.inspector_name || "";
                     document.getElementById('inspection_date').value = data.extracted_data.inspection_date || "";
                     document.getElementById('minor_violations').value = data.extracted_data.minor_violations || 0;
+                    
+                    // NEW: Grab the newly extracted NRRI and NCRI scores from Python and put them in our frontend boxes!
+                    document.getElementById('nrri_score').value = data.extracted_data.nrri || "";
+                    document.getElementById('ncri_score').value = data.extracted_data.ncri || "";
                 }
             } else {
                 throw new Error("Upload Failed");

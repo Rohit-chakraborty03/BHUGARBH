@@ -2,7 +2,7 @@
 
 import requests
 
-BASE_URL = "http://127.0.0.1:5000"
+BASE_URL = "http://127.0.0.1:3000"
 
 print("-------------------------------------")
 print(" 1. TESTING ML RISK ENGINE (WITH OT) ")
@@ -37,3 +37,35 @@ except FileNotFoundError:
     print(f"⚠️ Could not find {image_path}. Make sure the image exists to test OCR!")
 except Exception as e:
     print(f"Failed to connect to OCR route: {e}")
+    
+    print("\n-------------------------------------")
+print(" 3. TESTING CONTRACTOR RISK ENGINE   ")
+print("--------------------------------------")
+contractor_payload = {
+    "mine_id": "M-8892",
+    "contractors": [
+        {
+           
+    "contractor_id": "C-001",
+    "nrri": 15.5,
+    "ncri": 22.0,
+    "illegal_ot_incidents": 2,
+    "corrective_actions_closed": 0  
+
+        },
+        {
+            "contractor_id": "C-002",
+            "nrri": 10.0,
+            "ncri": 5.0,
+            "illegal_ot_incidents": 0,
+            "corrective_actions_closed": 1
+        }
+    ]
+}
+
+try:
+    contractor_response = requests.post(f"{BASE_URL}/predict-contractor-risk", json=contractor_payload)
+    print(f"Status: {contractor_response.status_code}")
+    print(f"Data: {contractor_response.json()}\n")
+except Exception as e:
+    print(f"Failed to connect to Contractor route: {e}\n")
